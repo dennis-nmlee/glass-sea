@@ -68,7 +68,7 @@ const intro=()=>layout(art('a0'),head('Hong Kong · June 2034','Breakfast on the
 function film(i){
  const shot=shots[i];
  layout('<div class="visual"><canvas id="short" role="img" aria-label="'+shot[2]+'"></canvas></div>',head('Short film &nbsp; / &nbsp; '+num(i+1),shot[1])+para(shot[2])+
- (pref.reduce?small('Motion is reduced. You can play this clip once.'):'')+next('afterFilm',i===0?'Meet your team':i===3?'Head back to town':'Continue',btn('replay',pref.reduce?'Play the film':'Watch again','alt')),'movie');
+ (pref.reduce?small('Motion is reduced. Tap Play to see the animation.'):'')+next('afterFilm',i===0?'Meet your team':i===3?'Head back to town':'Continue',btn('replay',pref.reduce?'Play the film':'Watch again','alt')),'movie');
  cleanup=window.flight(el('short'),shot[0],pref.reduce);
 }
 function chapterPage(){
@@ -76,10 +76,10 @@ function chapterPage(){
  const kinds=jobs.slice(c*4,c*4+4).map(j=>j[1]);
  const rows=crew.map(i=>{
   const on=s.team.includes(i),helps=cast[i].slice(3).filter(k=>kinds.includes(k));
-  return '<button class="choice crew '+(on?'selected':'')+'" data-a="pick:'+i+'" aria-pressed="'+on+'">'+face(i)+'<span>'+cast[i][0]+'<span class="small">'+cast[i][1]+'</span><span class="match">'+(helps.map(k=>activities[k]).join(' · ')||'No special task here')+'</span></span><b class="check">'+(on?'✓':'+')+'</b></button>'
+  return '<button class="choice crew '+(on?'selected':'')+'" data-a="pick:'+i+'" aria-pressed="'+on+'">'+face(i)+'<span>'+cast[i][0]+'<span class="small">'+cast[i][1]+'</span><span class="match">'+(helps.map(k=>activities[k]).join(' · ')||'Here for the ride')+'</span></span><b class="check">'+(on?'✓':'+')+'</b></button>'
  }).join('');
  layout(art('abcdefgh'[c]+'0'),head(time,title)+para(goal)+
- small(same?'Kit brings the camera. Rani knows the insects. Tap both names to take them with you.':'Pick two partners for the fieldwork. Their bonuses are listed below. Everyone else stays in touch by phone.')+
+ small(same?'Kit brings the camera. Rani knows the insects. Tap both names to take them with you.':'Pick two partners. They’ll give you a head start on the tasks under their names.')+
  '<div class="crew-list">'+rows+'</div><div class="act"><button class="primary" data-a="depart" '+(s.team.length!==2?'disabled':'')+'>'+(s.team.length===2?'Start chapter '+(c+1):'Choose '+(2-s.team.length)+' more')+arrow+'</button></div>','brief');
 }
 function mission(){
@@ -96,9 +96,16 @@ function board(){
    won=true;s.wins[n]=replaying?'crew':'you';go('result');
  },partner!==undefined);
 }
+function echo(i){
+ let effect=returns[i];
+ if(!effect)return '';
+ const pick=s.forks[effect[0]];
+ if(pick===undefined)return '';
+ return '<aside class="scrap"><b>You chose to '+forks[effect[0]][1+pick*2].replace(/^./,x=>x.toLowerCase())+'</b>'+effect[1+pick]+'</aside>'
+}
 function result(){
  const [k,id,,, , ,text]=jobs[s.n];
- layout(art(k,true),head(s.wins[s.n]==='crew'?'Solved by the crew':'Mission complete',activities[id],true)+para(text)+next('afterResult',s.n%2?'Make a choice':'Continue'));
+ layout(art(k,true),head(s.wins[s.n]==='crew'?'Solved by the crew':'Mission complete',activities[id],true)+para(text)+echo(s.n)+next('afterResult',s.n===31?'Compare notes':s.n%2?'Make a choice':'Continue'));
 }
 function fork(){
  let idx=Math.floor(s.n/2),[q,a,,b]=forks[idx];
@@ -116,7 +123,7 @@ function review(){
 }
 function reviewDone(){
  let c=chapter();
- layout(art(jobs[s.n][0]),head('Chapter '+(c+1)+' complete',chapters[c][0])+para(reviews[c][3])+'<aside class="scrap"><b>In the field</b>'+notes[c]+'</aside>'+badges()+next('continue',c===7?'Choose the route':(c===3||c===5?'Watch the film':'Next chapter')));
+ layout(art(jobs[s.n][0]),head('Chapter '+(c+1)+' complete',chapters[c][0])+para(reviews[c][3])+'<aside class="scrap"><b>In the field</b>'+notes[c]+'</aside>'+badges()+next('continue',c===7?'Choose the route':(c===3||c===5?'Watch the film':'Next chapter'),c===3?btn('model','Try the awning experiment','alt'):''));
 }
 function plan(){
  layout(art('h0'),head('Pinwheel Sunday','Choose the final route')+badges()+small('You can try any route. If you’re short of help, you’ll see what went wrong. Try another route afterwards.')+
@@ -139,7 +146,6 @@ function paint(){
 }
 function resetFocus(){window.scrollTo(0,0);host.focus({preventScroll:true})}
 function teamScreen(){
- const c=chapter();
  s.team=[];go('team')
 }
 function move(){

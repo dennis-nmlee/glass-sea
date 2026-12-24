@@ -167,7 +167,7 @@
       range('Video position',1000,button('play','Play'),'<span class="gs-clock"></span>')+
       '<div class="gs-stack">'+indices.map(i=>button(i,'<b>'+letter(i)+'</b><small></small>','gs-shot','style="--flight:'+flightInk[i]+'"')).join('')+'</div>'+
       button('mark','Choose a letter','gs-confirm','disabled'),
-      boost?'A white ring marks a dip. L and R record which side.':'A white ring marks each dip. You can replay the clip.');
+      boost?'Kit’s camera circles each dip. L means left and R means right.':'Kit’s camera circles each dip. Replay as often as you like.');
     let t=0, playing=false, last=0, request, selected=-1, assisted=boost;
     const scrub=q('input');
     const flies=indices.map(i=>{
@@ -327,9 +327,9 @@
   // Macro photos compare the same margin and markings from two observations.
   // Traits are [spot pattern, nick positions, bar length, small tip spot].
   const frames=[
-    [[2,0,1,0],[[1,0,1,0],[3,0,1,0],[2,0,1,0],[4,0,1,0]]],
+    [[5,1,1,1],[[1,0,1,1],[2,1,1,1],[5,1,1,1],[4,0,1,1]]],
     [[3,2,1,0],[[3,2,1,0],[3,1,1,0],[2,2,1,0],[3,0,1,0],[4,2,1,0]]],
-    [[4,3,2,1],[[4,2,2,1],[3,3,2,1],[4,3,1,1],[4,3,2,1],[4,1,2,0],[4,3,2,0]]],
+    [[5,1,1,1],[[5,2,1,1],[2,1,1,1],[5,1,2,1],[5,1,1,1],[4,1,1,1],[5,3,1,1]]],
     [[5,1,1,1],[[5,1,2,1],[5,1,1,0],[5,0,1,1],[3,1,1,1],[5,1,1,1],[5,2,1,1]]]
   ];
   const spots=[[],[[55,40]],[[55,40],[67,56]],[[55,40],[67,56],[79,37]],[[55,40],[67,56],[79,37],[91,57]],[[55,40],[70,39],[80,54]]];

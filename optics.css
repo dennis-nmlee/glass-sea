@@ -1,0 +1,75 @@
+/* The Glass Sea • pocket instruments */
+.gs-optics, .gs-optics * {box-sizing:border-box}
+.gs-optics {
+  --gs-ink:#102f42; --gs-teal:#007679; --gs-warn:#b23015; --gs-lite:#def0ee;
+  width:100%; max-width:520px; min-width:0; margin-inline:auto; display:flex;
+  flex-direction:column; gap:7px; align-items:stretch; text-align:left;
+  font:inherit; color:var(--gs-ink); font-size:16px; line-height:1.26;
+  font-variant-numeric:tabular-nums; letter-spacing:normal; text-transform:none;
+}
+.gs-optics svg {display:block; margin:0; width:100%; height:auto; max-width:100%; pointer-events:none; overflow:hidden; color:var(--gs-ink)}
+.gs-optics svg text {font-family:system-ui, sans-serif;letter-spacing:normal;text-transform:none}
+.gs-optics > svg {width:100%;margin-inline:auto}
+.gs-optics.gs-track > svg {max-width:365px}
+.gs-optics.gs-polar > svg {max-width:470px}
+.gs-optics .gs-tip {font-size:16px;font-weight:600;line-height:1.28}
+.gs-optics .gs-feedback {font-size:14px;line-height:1.28;min-height:2.56em;color:#195c67;font-weight:600}
+.gs-optics .gs-feedback.is-wrong {color:var(--gs-warn)}
+.gs-optics .gs-btn {
+  -webkit-appearance:none; appearance:none; box-shadow:none; margin:0; position:relative;
+  min-width:0; min-height:43px; width:auto; height:auto; border-radius:5px;
+  font:inherit; color:var(--gs-ink); font-size:16px; font-weight:700; letter-spacing:normal;
+  line-height:1.24; text-align:center;text-transform:none; display:flex; flex-direction:column;
+  justify-content:center; align-items:center; gap:1px; background:var(--gs-lite);
+  border:1px solid #aac9c6; cursor:pointer; padding:4px 2px; touch-action:manipulation;
+  -webkit-tap-highlight-color:transparent; user-select:none;transition:background-color .15s ease;
+}
+.gs-optics .gs-btn[aria-pressed="true"], .gs-optics .gs-btn.gs-confirm {background:var(--gs-teal);color:white;border-color:var(--gs-teal)}
+.gs-optics .gs-btn.gs-confirm {flex-direction:row;min-height:44px;width:100%}
+.gs-optics .gs-btn:disabled {background:#dbe5e5;color:#396068;border-color:transparent;cursor:default;opacity:1}
+.gs-optics .gs-btn:not(:disabled):active {transform:scale(.98)}
+.gs-optics .gs-btn:focus-visible, .gs-optics input:focus-visible {outline:3px solid #ec512f;outline-offset:2px}
+@media (hover:hover) {
+  .gs-optics .gs-btn:not(:disabled):hover {border-color:#102f42}
+}
+.gs-optics .gs-btn b {font-size:17px;line-height:1.12;letter-spacing:normal;color:inherit}
+.gs-optics .gs-btn span, .gs-optics .gs-btn small {font-size:14px;letter-spacing:normal;color:inherit;line-height:1.3;font-weight:650}
+.gs-optics .gs-btn small:empty {display:none}
+.gs-optics .gs-stack {display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px}
+.gs-optics .gs-slider {width:100%; display:grid;grid-template-columns:60px 1fr 60px; align-items:center; gap:8px}
+.gs-optics .gs-slider input[type=range] {
+  -webkit-appearance:none; appearance:none; position:static; display:block; touch-action:pan-y;
+  width:100%; height:42px; min-width:0; margin:0; padding:0; border:0; outline-offset:0; border-radius:0;
+  cursor:ew-resize; accent-color:var(--gs-teal); background:linear-gradient(#6b9ea3,#6b9ea3) center / 100% 5px no-repeat;
+}
+.gs-optics .gs-slider input[type=range]::-webkit-slider-thumb {
+  appearance:none; -webkit-appearance:none; width:26px;height:26px;background:var(--gs-teal);
+  border:3px solid #fff; border-radius:50%; box-shadow:0 0 0 1px var(--gs-teal);
+}
+.gs-optics .gs-slider input[type=range]::-moz-range-thumb {
+  width:22px;height:22px;background:var(--gs-teal); border:3px solid #fff; border-radius:50%; box-shadow:0 0 0 1px var(--gs-teal);
+}
+.gs-optics .gs-angle {display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:15px;margin-top:-4px}
+.gs-optics .gs-angle i {box-sizing:border-box;display:block;width:23px;height:23px;border:2px solid var(--gs-ink);border-radius:50%;background:linear-gradient(transparent 41%,#cd3719 41% 59%,transparent 59%)}
+.gs-optics .gs-angle span {width:32px}
+.gs-optics .gs-patch {min-height:58px}
+.gs-optics.gs-track .gs-slider {grid-template-columns:69px 1fr 52px}
+.gs-optics .gs-clock {font-size:15px;text-align:right}
+.gs-optics .gs-shot {border-bottom:5px solid var(--flight)}
+.gs-optics .gs-shot b {color:var(--flight)}
+.gs-optics .gs-shot[aria-pressed="true"] {background-color:var(--flight);border-color:var(--flight)}
+.gs-optics .gs-shot[aria-pressed="true"] b {color:white}
+.gs-optics .gs-reel {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; width:100%; max-width:350px; margin-inline:auto}
+.gs-optics .gs-reel .gs-clip {border:2px solid #78adbf; border-radius:4px; padding:0; overflow:hidden; background:transparent}
+.gs-optics .gs-reel .gs-clip:disabled {border-color:var(--gs-teal)}
+.gs-optics .gs-reel .gs-clip[aria-pressed="true"] {border-color:#ee4927;box-shadow:0 0 0 2px #ee4927}
+.gs-optics .gs-dashes {animation:gs-trail 1.35s linear infinite}
+@keyframes gs-trail { to {stroke-dashoffset:-16} }
+@media (prefers-reduced-motion:reduce) {
+  .gs-optics .gs-dashes {animation:none}
+  .gs-optics .gs-btn {transition:none}
+}
+.gs-optics .gs-macro {position:relative; width:100%; max-width:327px; margin-inline:auto; overflow:hidden; background:#72b0bb; border-radius:4px}
+.gs-optics .gs-macro svg {aspect-ratio:300/93}
+.gs-optics .gs-macro b {position:absolute; inset:0 auto auto 0; padding:2px 6px; background:var(--gs-ink);color:#fff; font-size:13px;font-weight:650;line-height:1.25}
+.gs-optics .gs-zooms .gs-btn {font-size:15px}

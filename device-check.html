@@ -1,0 +1,63 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Glass Sea · Layout and route tests</title>
+<style>
+body{margin:12px;font:15px system-ui;color:#103c50;background:#dfedec}
+label,select,button{padding:8px;font:inherit}button{background:#103c50;color:white;border:none;cursor:pointer}
+#top{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+iframe{display:block;margin:12px auto;background:white;border:none;box-shadow:0 2px 20px #00374620}
+output{line-height:1.4;display:block;margin:7px}
+</style>
+<div id="top"><b>The Glass Sea · Device check</b>
+<select aria-label="Screen size" id="sz"><option>390 × 844</option><option>320 × 568</option><option>430 × 932</option><option>768 × 1024</option><option>1280 × 800</option><option>852 × 393</option></select>
+<button id="run">Test 32 missions</button><button id="refresh">Start fresh</button>
+<a href="./">Open normal game</a></div>
+<output id="log">Play inside the frame without changing your saved game. Or run a scripted test of all 32 missions.</output>
+<iframe title="Game under test" id="frame" width="390" height="844" src="./index.html?practice=1"></iframe>
+<script>
+const box=document.getElementById('frame'),sz=document.getElementById('sz'),log=document.getElementById('log'),run=document.getElementById('run');
+sz.onchange=()=>{let [w,h]=sz.value.split(' × ');box.width=w;box.height=h};
+const reload=()=>box.src='./index.html?practice=1';
+document.getElementById('refresh').onclick=reload;
+run.onclick=async()=>{
+ run.disabled=true;sz.disabled=true;
+ const wait=t=>new Promise(r=>setTimeout(r,t)),doc=()=>box.contentDocument,q=s=>doc().querySelector(s),a=k=>'[data-a="'+k+'"]';
+ const id=k=>'[data-gs="'+k+'"]';let pass=0,steps=0,problems=[],endings=[];
+ const tap=k=>{const b=q(k);if(!b||b.disabled)throw Error('Unavailable control '+k);b.click();steps++};
+ const hit=k=>tap(a(k));
+ let n=0;
+ const check=k=>{if(doc().documentElement.scrollWidth>Number(box.width)+1)problems.push(k+' '+(n+1))};
+ const level={};
+ try{
+  const loaded=new Promise(r=>box.addEventListener('load',r,{once:true}));reload();await loaded;
+  check('Cover');hit('new');hit('opening');hit('afterFilm');
+  for(n=0;n<32;n++){
+   log.textContent='Checking mission '+(n+1)+' of 32 at '+sz.value;
+   if(n%4===0){hit('pick:0');hit('pick:2');check('Team');hit('depart')}
+   check('Story');hit('detail');hit('close');hit('play');check('Board');
+   const type=['track','polar','film','route','shade','loupe','strips','track','ferry','route','polar','loupe','film','shade','track','strips','ferry','polar','route','film','loupe','strips','shade','track','ferry','route','film','polar','ferry','shade','strips','loupe'][n];
+   let l=level[type]||0;level[type]=l+1;
+   if(q('.gf-field')){
+     for(let j=0;j<60&&!q('.gf-done');j++){hit('hint');tap('.gf-cue')}
+     for(let j=0;j<80&&!q(a('afterResult'));j++)await wait(40)
+   }else if(type==='polar'){
+    tap(id('end'));for(const i of [[1],[1,3],[3,0],[2,4,0]][l])tap(id(i))
+   }else if(type==='loupe'){tap(id([2,0,3,4][l]));tap(id('confirm'))}
+   else if(type==='film'){
+    for(const [x,y] of [[[2,3]],[[2,3]],[[2,4],[4,5]],[[2,3],[3,4]]][l]){tap(id(x));tap(id(y))}tap(id('check'))
+   }else if(type==='track'){
+    let t=q('#board input');t.value=1000;t.dispatchEvent(new box.contentWindow.Event('input'));tap(id([0,2,1,3][l]));tap(id('mark'))
+   }
+   check('Result');hit('afterResult');pass++;
+   if(n===1)hit('afterFilm');
+   if(n%2&&n<31){check('Decision');hit('decision:'+((n>>1)%2));hit('move')}
+   if(n%4===3){hit('answer:'+([1,0,2,1,0,2,1,0][n>>2]));hit('continue');if(n===15||n===23)hit('afterFilm')}
+   await wait(15)
+  }
+  check('Final choices');
+  for(let i=0;i<3;i++){hit('plan:'+i);check('Final');endings.push(q('h1').textContent);hit('chooseAgain')}
+  log.textContent=pass+'/32 missions passed at '+sz.value+' · '+steps+' actions · Overflow '+(problems.join(', ')||'none')+' · '+endings.join(' / ');hit('home')
+ }catch(e){log.textContent='Stopped at mission '+(n+1)+' · '+e.message+' · '+pass+' passed. Overflow '+problems.join(', ')}
+ run.disabled=false;sz.disabled=false;
+};
+</script></html>

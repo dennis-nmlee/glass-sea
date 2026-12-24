@@ -1,0 +1,249 @@
+(()=> {
+'use strict';
+const el=id=>document.getElementById(id), host=el('game'), sheet=el('sheet');
+const practice=location.search.includes('practice=1'), KEY='glassSea_v1', prefsKey=KEY+'prefs', levels=jobs.map((j,i)=>jobs.slice(0,i).filter(k=>k[1]===j[1]).length);
+let persist=true;
+function read(k,def){if(practice)return def;try{return JSON.parse(localStorage.getItem(k))||def}catch{persist=false;return def}}
+function write(k,v){if(practice)return;try{localStorage.setItem(k,JSON.stringify(v))}catch{persist=false}}
+const fresh=()=>({stage:'intro',n:0,team:[0,2],teams:[],forks:[],wins:[],seen:[],answers:[],plan:-1});
+let s=read(KEY,null),pref=read(prefsKey,{reduce:matchMedia('(prefers-reduced-motion: reduce)').matches,big:false,ends:[]});
+if(s&&(!jobs[s.n]||!s.forks||!s.stage))s=null;
+let current=null,cleanup=()=>{},page='home',replaying=false;
+const save=()=>write(KEY,s),apply=()=>{document.body.classList.toggle('big',pref.big);document.body.classList.toggle('reduce',pref.reduce)};
+apply();write(prefsKey,pref);
+const asset=name=>window.artPath+name+'.webp';
+const num=n=>String(n).padStart(2,'0'), chapter=()=>Math.floor(s.n/4),people=i=>chapters[i][5]||[0,1,2,3];
+const name=i=>cast[i][0].split(' ')[0], done=()=>s?.wins.length||0, totals=()=>[s.forks.filter(v=>v===0).length,s.forks.filter(v=>v===1).length];
+const endIndex=i=>2*i+(totals().every((v,k)=>v>=plans[i][k+2])?1:0);
+const arrow='<svg viewBox="0 0 30 20" fill="none" aria-hidden="true"><path d="M0 10h27M18 1l9 9-9 9" stroke="currentColor" stroke-width="2.1"/></svg>';
+const mark='<svg class="symbol" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" fill="#e44626"/><g fill="#fff9ed">'+[0,90,180,270].map(a=>'<path d="M24 24 L15 7 Q36 10 24 24Z" transform="rotate('+a+' 24 24)"/>').join('')+'<circle cx="24" cy="24" r="2"/></g></svg>';
+const nav=(home=false)=>'<nav><div class="bar brand">'+mark+(home?'玻璃海':'CH '+num(chapter()+1)+' / 08')+'</div><button class="bar navbtn" data-a="book"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 2H21V22H5Z M9 2V22 M2 7H6 M2 12H6 M2 17H6 M12 7H18"/></svg>'+(home?'About':'Notebook')+'</button></nav>';
+const btn=(a,label,cl='primary')=>'<button class="'+cl+'" data-a="'+a+'">'+label+(cl==='primary'?arrow:'')+'</button>';
+const next=(a,text,extra='')=>'<div class="act">'+btn(a,text)+extra+'</div>';
+const para=t=>'<p class="copy">'+t+'</p>',small=t=>'<p class="small">'+t+'</p>';
+const choose=(a,title,detail='',more='')=>btn(a,'<span>'+title+(detail?'<span class="small">'+detail+'</span>':'')+'</span>'+arrow,'choice '+more);
+const pips=()=>'<span class="pips">'+[0,1,2,3].map(k=>'<i class="'+(k<s.n%4?'full':k===s.n%4?'now':'')+'"></i>').join('')+'</span>';
+const head=(a,t,m=false)=>'<div class="kicker">'+a+(m?pips():'')+'</div><h1>'+t+'</h1>';
+const face=(i)=>'<span class="face" aria-hidden="true"><span class="art" style="background-image:url('+asset(i<4?'faces':'cast')+');background-position:'+(i%2?99:1)+'% '+(i%4>=2?99:1)+'%"></span></span>';
+const talk=(i,q)=>'<div class="speak row">'+face(i)+'<div><b class="who">'+cast[i][0]+' · '+cast[i][1]+'</b>'+para('“'+q+'”')+'</div></div>';
+const files={
+ a:['Roof garden','Dragonfly at the skylight','Polarising filter','Market street'],
+ b:['Tea and pineapple bun','Fabric shop','Queue beneath the awnings','White grid on glass'],
+ c:['Tsim Sha Tsui pier','Cargo boats','Central arcade','Dragonfly on the stone rail'],
+ d:['An island tram','The waffle queue','A visitor takes a picture','Blue roofs over the street'],
+ e:['The approaching squall','Kowloon City Market','Pinwheel at the grate','The empty pool'],
+ f:['Making toys','The old swimming pool','The uphill gate','The pond behind the wall'],
+ g:['Bringing the cloth','Wedding fair','Folding a pinwheel','Sky reflected in the cloth'],
+ h:['The walkers','Striped canopies','The rooftop garden','Sunset at the pond']
+};
+function picture(k){
+ const f=k[0],j=Number(k[1]),x=(j%2)*768+5,y=(j>1?512:0)+5;
+ return '<span class="illustration"><svg role="img" aria-label="'+files[f][j]+'" viewBox="'+x+' '+y+' 758 502" preserveAspectRatio="xMidYMid slice"><image href="'+asset(f)+'" width="1536" height="1024" preserveAspectRatio="none"/></svg></span>';
+}
+function art(k,detail=false,place=null){
+ let c=chapters[chapter()],loc=place||[c[1],c[2]];
+ return '<div class="visual">'+picture(k)+'<button class="photo-open" aria-label="See full picture" data-a="zoom:'+k+'"></button><div class="location"><b>'+loc[1]+'</b><small>'+loc[0]+'</small></div>'+(detail?btn('detail','<b>+</b> '+(s.seen.includes(s.n)?'Read again':'Look closer'),'more row'):'')+'</div>';
+}
+function badges(up=-1){const t=totals();return '<div class="badges">'+['Covered sites','Volunteers'].map((x,i)=>'<span class="'+(i===up?'up':'')+'"><b>'+t[i]+'</b> '+x+'</span>').join('')+'</div>'}
+const tipKinds={strips:'lays the first strip',shade:'sets the first parasol',ferry:'loads the first crate',route:'finds two extra moves',film:'puts a clip in place',track:'logs each dip',polar:'works out the differences',loupe:'marks the wing details'};
+function ally(type){return s.team.find(i=>cast[i].slice(3).includes(type))}
+function shut(){if(sheet.open)sheet.close()}
+function modal(title,body){
+ sheet.innerHTML='<div class="sheethead"><h2>'+title+'</h2>'+btn('close','×','close')+'</div><div class="inside">'+body+'</div>';
+ sheet.querySelector('.close').setAttribute('aria-label','Close');if(!sheet.open)sheet.showModal();sheet.scrollTop=0
+}
+function go(to){s.stage=to;save();paint()}
+function layout(visual,html,cl=''){
+ host.innerHTML='<div class="wrap '+cl+'">'+nav()+visual+'<article class="panel">'+html+'</article></div>';
+}
+function home(){
+ page='home';
+ host.innerHTML='<section class="poster">'+nav(true)+'<div class="cover"></div><div class="intro"><div class="kicker">Hong Kong &nbsp; 2034</div><h1>The Glass <i>Sea</i></h1>'+
+ next(s?'resume':'new',s?(s.stage==='end'?'View your ending':'Continue · Chapter '+(chapter()+1)):'Begin the story',small(s?(s.stage==='end'?'Your route is saved on this device.':chapters[chapter()][0]+' · '+done()+' of 32 missions'):'A rooftop mystery &nbsp; / &nbsp; About an hour'))+'</div></section>';
+}
+const intro=()=>layout(art('a0'),head('Hong Kong · June 2034','Breakfast on the roof')+
+ para('You’re Sam. You grow vegetables on six rooftops in Kowloon. Your first job each morning is to take tomatoes down to the café. They pay you in cash and egg sandwiches.')+
+ para('Today, before you can pick a single tomato, Kit calls from the next roof.')+talk(0,'Sam, did you put a pond up here? You’d better come and see this.')+
+ next('opening','Cross to Kit’s roof'),'intro-scene');
+function film(i){
+ const shot=shots[i];
+ layout('<div class="visual"><canvas id="short" role="img" aria-label="'+shot[2]+'"></canvas></div>',head('Short film &nbsp; / &nbsp; '+num(i+1),shot[1])+para(shot[2])+
+ (pref.reduce?small('Motion is reduced. You can play this clip once.'):'')+next('afterFilm',i===0?'Meet your team':i===3?'Head back to town':'Continue',btn('replay',pref.reduce?'Play the film':'Watch again','alt')),'movie');
+ cleanup=window.flight(el('short'),shot[0],pref.reduce);
+}
+function chapterPage(){
+ let c=chapter(),[title,,,time,goal]=chapters[c],crew=people(c),same=crew.length===2;
+ const kinds=jobs.slice(c*4,c*4+4).map(j=>j[1]);
+ const rows=crew.map(i=>{
+  const on=s.team.includes(i),helps=cast[i].slice(3).filter(k=>kinds.includes(k));
+  return '<button class="choice crew '+(on?'selected':'')+'" data-a="pick:'+i+'" aria-pressed="'+on+'">'+face(i)+'<span>'+cast[i][0]+'<span class="small">'+cast[i][1]+'</span><span class="match">'+(helps.map(k=>activities[k]).join(' · ')||'No special task here')+'</span></span><b class="check">'+(on?'✓':'+')+'</b></button>'
+ }).join('');
+ layout(art('abcdefgh'[c]+'0'),head(time,title)+para(goal)+
+ small(same?'Kit brings the camera. Rani knows the insects. Tap both names to take them with you.':'Pick two partners for the fieldwork. Their bonuses are listed below. Everyone else stays in touch by phone.')+
+ '<div class="crew-list">'+rows+'</div><div class="act"><button class="primary" data-a="depart" '+(s.team.length!==2?'disabled':'')+'>'+(s.team.length===2?'Start chapter '+(c+1):'Choose '+(2-s.team.length)+' more')+arrow+'</button></div>','brief');
+}
+function mission(){
+ const [k,id,who,title,setup,dialogue]=jobs[s.n];
+ layout(art(k,true),head('Mission '+num(s.n+1)+' / 32',title,true)+para(setup)+talk(who,dialogue)+next('play',activities[id]));
+}
+function board(){
+ const [k,id]=jobs[s.n],partner=ally(id),n=s.n;let won=false;
+ layout(art(k),'<div class="turn"><h1>'+activities[id]+'</h1><span class="kicker">'+(levels[n]+1)+'/4</span></div>'+
+ (partner!==undefined?'<div class="quest">'+face(partner)+'<span>'+name(partner)+' '+tipKinds[id]+'.</span></div>':'')+
+ '<div id="board"></div><div class="tools">'+btn('hint','Hint','alt')+btn('retry','Restart','alt')+btn('help','Let crew solve','alt')+'</div>'+btn('briefing','Read the task again','alt'),'playing');
+ current=window.trials[id](el('board'),levels[n],()=>{
+   if(won||page!=='play'||n!==s.n)return;
+   won=true;s.wins[n]=replaying?'crew':'you';go('result');
+ },partner!==undefined);
+}
+function result(){
+ const [k,id,,, , ,text]=jobs[s.n];
+ layout(art(k,true),head(s.wins[s.n]==='crew'?'Solved by the crew':'Mission complete',activities[id],true)+para(text)+next('afterResult',s.n%2?'Make a choice':'Continue'));
+}
+function fork(){
+ let idx=Math.floor(s.n/2),[q,a,,b]=forks[idx];
+ layout(art(jobs[s.n][0]),head('Your call &nbsp; / &nbsp; '+num(idx+1),'What will you do?')+badges()+para(q)+
+ '<div class="act">'+choose('decision:0',a,'One more covered site')+choose('decision:1',b,'One more volunteer')+'</div>'+small('Your choices decide which routes will work on Sunday. Both kinds of help matter.'));
+}
+function response(){
+ let i=s.n>>1,a=s.forks[i],choice=forks[i];
+ layout(art(jobs[s.n][0]),head(a?'Volunteer recruited':'Site covered',choice[1+a*2])+badges(a)+para(choice[2+a*2])+next('move',s.n%4===3?'Compare notes':'Continue'));
+}
+function review(){
+ const [q,a]=reviews[chapter()];
+ layout(art(jobs[s.n][0]),head('Chapter '+(chapter()+1)+' · Compare notes',q)+small('Pick the explanation that fits what you saw. You can try again.')+
+ '<div class="act">'+a.map((t,i)=>choose('answer:'+i,t)).join('')+'</div><div role="status" id="reason"></div>');
+}
+function reviewDone(){
+ let c=chapter();
+ layout(art(jobs[s.n][0]),head('Chapter '+(c+1)+' complete',chapters[c][0])+para(reviews[c][3])+'<aside class="scrap"><b>In the field</b>'+notes[c]+'</aside>'+badges()+next('continue',c===7?'Choose the route':(c===3||c===5?'Watch the film':'Next chapter')));
+}
+function plan(){
+ layout(art('h0'),head('Pinwheel Sunday','Choose the final route')+badges()+small('You can try any route. If you’re short of help, you’ll see what went wrong. Try another route afterwards.')+
+ '<div class="card-list">'+plans.map(([title,desc,x,y],i)=>choose('plan:'+i,title,desc+' '+[x?x+' covers':'',y?y+' volunteers':''].filter(Boolean).join(' + ')+'. '+(endIndex(i)%2?'Ready.':'Short of help.'))).join('')+'</div>','plan');
+}
+function final(){
+ let i=endIndex(s.plan),[title,k,text,after]=endings[i];
+ layout(art(k,false,['Hong Kong','香港']),head('Ending '+(i+1)+' of 6',title)+para(text)+para(after)+small(done()+' missions · '+s.wins.filter(v=>v==='you').length+' solved by you · '+s.seen.length+' street details discovered')+
+ next('endings','See your endings',btn('chooseAgain','Try another final route','alt')+btn('home','Title screen','alt')),'explain');
+}
+function past(){
+ modal('Endings',small('Each of the three routes has two outcomes. Your choices on the street decide how much help you have.')+
+ '<div class="gallery">'+endings.map(([name,k],i)=>pref.ends.includes(i)?btn('memory:'+i,'<span class="photo">'+picture(k)+'</span>'+name,'print'):'<button class="locked" disabled>Ending '+(i+1)+'<br>'+plans[i>>1][0]+'</button>').join('')+'</div>'+btn('chooseAgain','Try a different route')+btn('restart','Start a new story','alt'));
+}
+const filmNow=()=>s.n===0?0:s.n===1?1:s.n===15?2:3;
+function paint(){
+ shut();cleanup();cleanup=()=>{};current?.destroy();current=null;replaying=false;page=s.stage;
+ const views={intro,film:()=>film(filmNow()),team:chapterPage,mission,play:board,result,fork,response,review,reviewDone,plan,end:final};
+ views[page]();resetFocus();
+}
+function resetFocus(){window.scrollTo(0,0);host.focus({preventScroll:true})}
+function teamScreen(){
+ const c=chapter();
+ s.team=[];go('team')
+}
+function move(){
+ if(s.n%4===3)go('review');else{s.n++;go('mission')}
+}
+function storyNext(){if(s.n===31)go('plan');else{s.n++;teamScreen()}}
+function askRestart(){modal('Begin again?',para('This replaces your current journey. Endings you’ve seen will stay in your collection.')+btn('new','Begin again')+btn('close','Keep playing','alt'))}
+const tabs=()=>page==='home'?[['guide','About'],['prefs','Settings']]:[['notes','Story'],['people','Team'],['album','Album'],['prefs','Settings']];
+function book(which){
+ let title=page==='home'?'The Glass Sea':'Notebook';
+ let html='<div class="tabs">'+tabs().map(([k,t])=>btn('tab:'+k,t,which===k?'on':'off')).join('')+'</div>';
+ if(which==='guide'){
+   html+=para('Hong Kong, 2034. Your neighbour has found something odd on the roof. Put down the tomatoes, pick up a camera and follow a dragonfly across town.')+small('Eight chapters · 32 field missions · Six endings')+small('Play with taps or clicks. There’s no timer. Choose two partners for each chapter and use Hint or Let crew solve at any time.')+
+   small(persist?'The game saves each scene on this device. An unfinished puzzle restarts when you reload.':'This browser is blocking saves. Keep this tab open to finish the story.')+
+   '<h3>About the story</h3>'+small('The characters, Pinwheel Walk and specific events are fictional. The insect behaviour is based on real research. The notebook explains the science as you go.')+sources();
+ }
+ if(which==='notes'){
+  html+=headlines()+badges()+small('Sunday’s routes need 9 covers, 9 volunteers, or 6 of each. Every two missions you choose where to help.')+
+  (page==='play'?btn('briefing','Read this task again','little'):'')+
+  '<div class="card-list">'+Array.from({length:chapter()+1},(_,i)=>btn('chapter:'+i,'<b>'+num(i+1)+'</b><span>'+chapters[i][0]+'</span>'+arrow,'tile')).reverse().join('')+'</div>'+
+  (s.n>=15&&done()>15?btn('model','Try the awning experiment','little'):'')+sources();
+ }
+ if(which==='people'){
+  let known=[7,...people(chapter())];if(s.n>=4)known.push(4);if(s.n>=8)known.push(5);if(s.n>=17)known.push(6);
+  html+=known.map(i=>'<div class="row note">'+face(i)+'<div><h3>'+cast[i][0]+'</h3>'+small(cast[i][1]+(s.team.includes(i)?' · On your team':''))+small(cast[i][2])+(i<4?small(cast[i].slice(3).map(t=>activities[t]).join(' & ')+' · '+s.teams.filter(x=>x.includes(i)).length+' chapters together'):'')+'</div></div>').join('');
+ }
+ if(which==='album'){
+  html+=small(s.seen.length+' of 32 details read. Tap any picture to read the story behind it.')+'<div class="gallery">'+jobs.slice(0,s.n+(page==='team'||page==='intro'||(page==='film'&&s.n===0)?0:1)).map(([k,,,title],i)=>btn('album:'+i,'<span class="photo">'+picture(k)+'</span>'+(s.seen.includes(i)?'✓ ':'')+title,'print')).reverse().join('')+'</div>';
+  if(!s.wins.length)html+=small('Pictures appear here as you visit each place.');
+  if(page==='end')html+=btn('endings','Your endings','little');
+ }
+ if(which==='prefs'){
+  html+='<div class="switch">Larger text'+btn('big',pref.big?'On':'Off','little')+'</div><div class="switch">Reduce motion'+btn('reduce',pref.reduce?'On':'Off','little')+'</div>'+
+  small(persist?'This browser saves your progress between scenes. Reloading or returning to the title restarts any unfinished puzzle.':'Your browser is blocking saves. Keep this tab open.')+
+  (page==='home'?'':btn('home','Return to title','little'))+(s?btn('restart','Start a new story','alt'):'');
+ }
+ modal(title,html);
+}
+function sources(){return '<div class="links"><b>Field references</b><a target="_blank" rel="noopener" href="https://pubmed.ncbi.nlm.nih.gov/19699746/">How insects detect reflected light ↗</a><a target="_blank" rel="noopener" href="https://pubmed.ncbi.nlm.nih.gov/20455911/">Testing white grids on panels ↗</a><a target="_blank" rel="noopener" href="https://www.afcd.gov.hk/english/conservation/hkbiodiversity/speciesgroup/speciesgroup_dragonflies.html">Dragonflies of Hong Kong ↗</a></div>'}
+function headlines(){let c=chapter();return '<h3>'+chapters[c][0]+'</h3>'+small(chapters[c][4])+small(done()+' missions finished · '+s.wins.filter(w=>w==='you').length+' solved by you')}
+function chapterNotes(i){
+ let n=Math.min(done(),4*i+4);
+ let items=jobs.slice(i*4,n).map((j,k)=>{
+   let idx=i*4+k,choice=s.forks[idx>>1];
+   return '<h3>'+j[3]+'</h3>'+small(j[6])+(k%2&&choice!==undefined?'<aside class="scrap">'+forks[idx>>1][1+choice*2]+'</aside>':'');
+ }).join('');
+ modal(chapters[i][0],small(chapters[i][3]+' · '+chapters[i][1])+para(chapters[i][4])+items+(s.answers[i]?'<aside class="scrap"><b>Field note</b>'+notes[i]+'</aside>':'')+btn('tab:notes','Back to notebook','little'))
+}
+function inspect(i,album=false){
+ let j=jobs[i];if(!s.seen.includes(i)){s.seen.push(i);save();if(i===s.n&&host.querySelector('.more'))host.querySelector('.more').innerHTML='<b>+</b> Read again'}
+ modal(files[j[0][0]][j[0][1]],'<div class="photo">'+picture(j[0])+'</div>'+para(j[7])+btn(album?'tab:album':'close',album?'Back to album':'Back to the street','little'))
+}
+function model(n=5,grid=false){
+ let open=n>=6,shine=open&&!grid;
+ let svg='<svg class="map" aria-label="Model street with '+n+' people and '+(open?'an open':'a closed')+' awning" viewBox="0 0 350 178"><rect width="350" height="178" fill="#b5e1e7"/><circle cx="310" cy="30" r="20" fill="#fff4b5"/><path d="M0 30H225V150H0" fill="#fff7de"/><path d="M0 50 H201 V130 H0" fill="#216376"/><path d="M70 45V133M136 45V133" stroke="#fff7de" stroke-width="7"/><path d="M0 141H350V178H0" fill="#bccaca"/><path d="M0 50H220" stroke="#0c3751" stroke-width="12"/>'+
+ (open?'<path d="M0 50H220L250 84H0" fill="#0c4863"/><path d="M0 50H220L250 84H0" fill="#80bec9" opacity=".4"/><path d="M0 84H250" stroke="#bd3820" stroke-width="7"/>':'')+
+ (grid&&open?'<path d="M0 65H230M20 49l16 35M60 49l18 35M100 49l18 35M140 49l18 35M180 49l18 35M216 49l23 35" stroke="white" stroke-width="5"/>':'')+
+ Array.from({length:n},(_,i)=>'<g transform="translate('+(i*28+18)+' '+(111+i%2*10)+')"><circle r="7" fill="#643e38"/><path d="M-5 19V40M5 19V40" stroke="#1c3541" stroke-width="6"/><path d="M0 9V29" stroke="'+['#e84d2e','#f9f2cf','#008588'][i%3]+'" stroke-width="17"/></g>').join('')+
+ '<path d="'+(shine?'M335 70 Q285 4 140 59':'M335 70 Q296 0 100 16')+'" stroke="#d44229" stroke-dasharray="4 5" stroke-width="2" fill="none"/><g transform="translate('+(shine?'140 59':'100 16')+')"><path d="M0 0L15 -14L-3 -4L-15 -12L-5 0L-15 12L-3 4L15 14Z" fill="white" stroke="#457989"/><path d="M-10 0H16" stroke="#d33b19" stroke-width="4"/></g></svg>';
+ modal('Try the awning',small('A model of Bo’s shop. Add people, then change the fabric. See where the dragonfly goes in this example.')+svg+'<div class="turn">'+btn('model:'+Math.max(0,n-1)+','+(+grid),'− One','little')+'<b>'+n+' waiting</b>'+btn('model:'+Math.min(9,n+1)+','+(+grid),'+ One','little')+'</div>'+btn('model:'+n+','+(+!grid),grid?'Remove the stripes':'Add white stripes','little')+small(!open?'Fewer than six people. The awning stays shut.':shine?'The cloth rolls out. Its reflection draws a dragonfly.':'The awning is open. The white stripes break up the reflection.'))
+}
+function action(e){
+ const target=e.target.closest('button[data-a]');if(!target||target.disabled)return;
+ const [a,v]=target.dataset.a.split(':'),i=Number(v);
+ switch(a){
+ case 'home':shut();cleanup();cleanup=()=>{};current?.destroy();current=null;home();resetFocus();break;
+ case 'resume':paint();break;
+ case 'new':s=fresh();go('intro');break;
+ case 'restart':askRestart();break;
+ case 'opening':go('film');break;
+ case 'afterFilm':if(s.n===0)teamScreen();else if(s.n===1)go('fork');else storyNext();break;
+ case 'replay':cleanup();cleanup=window.flight(el('short'),shots[filmNow()][0],false);break;
+ case 'pick':{
+   if(s.team.includes(i))s.team=s.team.filter(k=>k!==i);else{if(s.team.length===2)s.team.shift();s.team.push(i)}
+   save();chapterPage();break}
+ case 'depart':if(s.team.length===2){s.teams[chapter()]=[...s.team];go('mission')} break;
+ case 'briefing':go('mission');break;
+ case 'play':case 'retry':go('play');break;
+ case 'hint':current?.hint();break;
+ case 'help':modal('Hand it over?',para('Your team will finish this puzzle. You keep the same story choices and endings.')+btn('solve','Let the crew finish')+btn('close','Keep trying','alt'));break;
+ case 'solve':shut();if(current){replaying=true;current.solve()}break;
+ case 'afterResult':if(s.n===1)go('film');else if(s.n%2===1&&s.n<31)go('fork');else move();break;
+ case 'decision':s.forks[s.n>>1]=i;go('response');break;
+ case 'move':move();break;
+ case 'answer':if(i===reviews[chapter()][2]){s.answers[chapter()]=true;go('reviewDone')}else{
+   target.disabled=true;el('reason').className='scrap';el('reason').textContent=reviews[chapter()][3]+' Try again.'}
+ break;
+ case 'continue':if(s.n===15||s.n===23)go('film');else storyNext();break;
+ case 'plan':s.plan=i;if(!pref.ends.includes(endIndex(i))){pref.ends.push(endIndex(i));write(prefsKey,pref)}go('end');break;
+ case 'endings':past();break;
+ case 'memory':modal(endings[i][0],'<div class="photo">'+picture(endings[i][1])+'</div>'+para(endings[i][2])+para(endings[i][3])+btn('endings','All endings','little'));break;
+ case 'chooseAgain':go('plan');break;
+ case 'book':book(page==='home'?'guide':'notes');break;
+ case 'tab':book(v);break;
+ case 'chapter':chapterNotes(i);break;
+ case 'zoom':modal(files[v[0]][v[1]],'<div class="photo">'+picture(v)+'</div>'+btn('close','Back','little'));break;
+ case 'detail':inspect(s.n);break;
+ case 'album':inspect(i,true);break;
+ case 'close':shut();break;
+ case 'model':if(v){let [x,b]=v.split(',').map(Number);model(x,!!b)}else model();break;
+ case 'big':case 'reduce':pref[a]=!pref[a];apply();write(prefsKey,pref);if(a==='reduce'&&page==='film'){cleanup();cleanup=window.flight(el('short'),shots[filmNow()][0],pref.reduce)}book('prefs');break;
+ }
+}
+host.addEventListener('click',action);sheet.addEventListener('click',action);
+sheet.addEventListener('click',e=>{if(e.target===sheet){let b=sheet.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)shut()}});
+home();
+})();

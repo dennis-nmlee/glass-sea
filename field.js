@@ -6,6 +6,7 @@
   const list = (n, fn) => Array.from({ length:n }, (_,i) => fn(i)).join('');
   const svg = (w,h,content,cls='') => `<svg class="${cls}" viewBox="0 0 ${w} ${h}" aria-hidden="true" focusable="false">${content}</svg>`;
   const button = (id,label,html,cls='',attr='') => `<button type="button" class="gf-btn ${cls}" data-gf="${id}" aria-label="${label}" ${attr}>${html}</button>`;
+  const remaining = (n,label) => `<b>${n}</b> ${label}${n===1?'':'s'} left`;
   const meter = (a,b) => `<div class="gf-meter"><span>${a}</span><span>${b}</span></div>`;
   const star = svg(32,32,'<path d="M15 3 Q16 15 27 16 Q16 17 15 29 Q14 17 3 16 Q14 15 15 3 M26 0 Q26 6 32 6 Q26 7 26 13 Q25 7 19 6 Q25 6 26 0" fill="currentColor"/>','gf-star');
   const tick = svg(24,24,'<path d="M4 12l6 6 10-12" stroke="currentColor" stroke-width="3.1" stroke-linecap="round" fill="none"/>','gf-tick');
@@ -78,7 +79,7 @@
           'grid-row:2 / -1;grid-column:'+(i-n+2)}"></i>`).join('');
         const picture = `<div class="gf-board gf-window" style="--n:${n+1}">
           <div class="gf-cells"><span class="gf-corner">▦</span>${list(n,i=>arrow(i+n))}${tiles}</div><div class="gf-cells gf-top">${runs}</div></div>`;
-        draw(meter(`<b>${key.length-tape.size}</b> strips left`,`<b>${left}</b> dark panes left`)+picture,
+        draw(meter(remaining(key.length-tape.size,'strip'),remaining(left,'dark pane'))+picture,
           !left?'Every dark pane has a stripe.':text||(tape.size===key.length?'Out of tape. Tap a tick to free a strip.':'A single strip can cover several panes.'),!left);
       }
       render(null,boost?'Your crew has laid the first strip.':'');
@@ -228,7 +229,7 @@
             `style="left:${100*x/n}%;top:${100*y/n}%"`);
         }).join('');
         const won=!open&&!blocked;
-        draw(meter(`<b>${open}</b> stars left`,blocked?`<strong>${blocked} on path</strong>`:'Path clear')+
+        draw(meter(remaining(open,'star'),blocked?`<strong>${blocked} on path</strong>`:'Path clear')+
           `<div class="gf-board gf-plaza" style="--n:${n}">${art}<div class="gf-stones">${marks}</div>${pivots}</div>`,
           won?'Every star is shaded. The lane is open.':lead||(blocked?'Red crosses show where a parasol blocks the path.':'Each tap turns a parasol a quarter turn clockwise.'),won);
       }

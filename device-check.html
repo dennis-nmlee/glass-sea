@@ -14,11 +14,11 @@ output{line-height:1.4;display:block;margin:7px}
 <button id="run">Test 32 missions</button><button id="refresh">Start fresh</button>
 <a href="./">Open normal game</a></div>
 <output id="log">Play inside the frame without changing your saved game. Or run a scripted test of all 32 missions.</output>
-<iframe title="Game under test" id="frame" width="390" height="844" src="./index.html?practice=1&amp;edition=4"></iframe>
+<iframe title="Game under test" id="frame" width="390" height="844" src="./index.html?practice=1&amp;edition=5"></iframe>
 <script>
 const box=document.getElementById('frame'),sz=document.getElementById('sz'),log=document.getElementById('log'),run=document.getElementById('run');
 sz.onchange=()=>{let [w,h]=sz.value.split(' × ');box.width=w;box.height=h};
-const reload=()=>box.src='./index.html?practice=1&edition=4';
+const reload=()=>box.src='./index.html?practice=1&edition=5';
 document.getElementById('refresh').onclick=()=>{if(!run.disabled){reload();log.textContent='Starting a fresh run. Your real game is untouched.'}};
 run.onclick=async()=>{
  run.disabled=true;sz.disabled=true;
@@ -81,7 +81,8 @@ run.onclick=async()=>{
     if(l===3){tap(id(2));tap(id(4));tap(id(3));hit('hint');expect(down(2)&&down(4)&&!down(3),'Correct filters lost');tap(id(0))}
     else for(const i of [[1],[1,3],[3,0]][l])tap(id(i))
    }else if(type==='loupe'){
-    tap(id(0));tap(id('confirm'));hit('hint');expect(!down('z0'),'Zoom lost after wrong answer');tap(id([2,0,3,4][l]));tap(id('confirm'))}
+    const match=[2,0,3,4][l];
+    tap(id(match===0?1:0));tap(id('confirm'));hit('hint');expect(!down('z0'),'Zoom lost after wrong answer');tap(id(match));tap(id('confirm'))}
    else if(type==='film'){
     tap(id(2));hit('briefing');hit('close');expect(down(2),'Re-reading the task reset the clips');
     hit('hint');expect(!down(2),'Hint left a clip selected');

@@ -1,16 +1,47 @@
 (()=> {
 'use strict';
 const el=id=>document.getElementById(id), host=el('game'), sheet=el('sheet');
-const practice=location.search.includes('practice=1'), KEY='glassSea_v1', prefsKey=KEY+'prefs', levels=jobs.map((j,i)=>jobs.slice(0,i).filter(k=>k[1]===j[1]).length);
-let persist=true;
-function read(k,def){if(practice)return def;try{return JSON.parse(localStorage.getItem(k))||def}catch{persist=false;return def}}
+const practice=new URLSearchParams(location.search).get('practice')==='1', KEY='glassSea_v1', prefsKey=KEY+'prefs', levels=jobs.map((j,i)=>jobs.slice(0,i).filter(k=>k[1]===j[1]).length);
+let persist=true,damaged=false;
+function read(k,def){
+ if(practice)return def;
+ let raw;
+ try{raw=localStorage.getItem(k)}catch{persist=false;return def}
+ if(raw==null)return def;
+ try{return JSON.parse(raw)}catch{if(k===KEY)damaged=true;return def}
+}
 function write(k,v){if(practice)return;try{localStorage.setItem(k,JSON.stringify(v))}catch{persist=false}}
 const fresh=()=>({stage:'intro',n:0,team:[0,2],teams:[],forks:[],wins:[],seen:[],answers:[],plan:-1});
-let s=read(KEY,null),pref=read(prefsKey,{reduce:matchMedia('(prefers-reduced-motion: reduce)').matches,big:false,ends:[]});
-if(s&&(!jobs[s.n]||!s.forks||!s.stage))s=null;
+const index=(i,n)=>Number.isInteger(i)&&i>=0&&i<n;
+const indices=(a,n)=>Array.isArray(a)&&a.every(i=>index(i,n));
+const unique=a=>[...new Set(a)];
+const crew=a=>indices(a,4)&&a.length<=2&&a.length===unique(a).length;
+function valid(x){
+ if(!x||!index(x.n,jobs.length))return false;
+ const {stage:t,n}=x;
+ const scenes=['intro','film','team','mission','play','result','fork','response','review','reviewDone','plan','end'];
+ if(!scenes.includes(t)||!crew(x.team)||!Array.isArray(x.teams)||!x.teams.every(crew)||
+   !indices(x.forks,2)||!indices(x.seen,n+1)||!Array.isArray(x.wins)||!x.wins.every(w=>w==='you'||w==='crew')||
+   !Array.isArray(x.answers)||!x.answers.every(a=>a===true))return false;
+ if(t==='intro'&&n!==0||t==='film'&&![0,1,15,23].includes(n)||t==='team'&&n%4!==0)return false;
+ if((t==='plan'||t==='end')&&n!==31||t==='end'&&!index(x.plan,plans.length))return false;
+ if((t==='fork'||t==='response')&&(!(n%2)||n===31))return false;
+ if((t==='review'||t==='reviewDone')&&n%4!==3)return false;
+ const solved=['result','fork','response','review','reviewDone','plan','end'].includes(t)||t==='film'&&n!==0;
+ const decided=['response','review','reviewDone','plan','end'].includes(t)||t==='film'&&n>1;
+ return x.wins.length===n+Number(solved)&&x.forks.length===Math.min(15,Math.floor(n/2)+Number(decided));
+}
+let s=read(KEY,null);
+if(s!==null&&!valid(s)){s=null;damaged=true}
+const prefs=read(prefsKey,{})||{};
+const earned=a=>Array.isArray(a)?a.filter(i=>index(i,endings.length)):[];
+const pref={reduce:typeof prefs.reduce==='boolean'?prefs.reduce:matchMedia('(prefers-reduced-motion: reduce)').matches,big:prefs.big===true,ends:unique(earned(prefs.ends))};
+function mergeEndings(){pref.ends=unique([...pref.ends,...earned(read(prefsKey,null)?.ends)])}
+function savePrefs(){mergeEndings();write(prefsKey,pref)}
+const saveNotice=()=>practice?'Practice game. Progress stays in this tab.':!persist?'Saving is blocked. Keep this tab open to keep playing.':damaged?'This browser’s saved game is damaged. Begin a new story to replace it.':'';
 let current=null,cleanup=()=>{},page='home',replaying=false;
 const save=()=>write(KEY,s),apply=()=>{document.body.classList.toggle('big',pref.big);document.body.classList.toggle('reduce',pref.reduce)};
-apply();write(prefsKey,pref);
+apply();savePrefs();
 const asset=name=>window.artPath+name+'.webp';
 const num=n=>String(n).padStart(2,'0'), chapter=()=>Math.floor(s.n/4),people=i=>chapters[i][5]||[0,1,2,3];
 const name=i=>cast[i][0].split(' ')[0], done=()=>s?.wins.length||0, totals=()=>[s.forks.filter(v=>v===0).length,s.forks.filter(v=>v===1).length];
@@ -44,22 +75,25 @@ function art(k,detail=false,place=null){
  let c=chapters[chapter()],loc=place||[c[1],c[2]];
  return '<div class="visual">'+picture(k)+'<button class="photo-open" aria-label="See full picture" data-a="zoom:'+k+'"></button><div class="location"><b>'+loc[1]+'</b><small>'+loc[0]+'</small></div>'+(detail?btn('detail','<b>+</b> '+(s.seen.includes(s.n)?'Read again':'Look closer'),'more row'):'')+'</div>';
 }
-function badges(up=-1){const t=totals();return '<div class="badges">'+['Covered sites','Volunteers'].map((x,i)=>'<span class="'+(i===up?'up':'')+'"><b>'+t[i]+'</b> '+x+'</span>').join('')+'</div>'}
+const count=(n,word)=>n+' '+word+(n===1?'':'s');
+const targets='On Sunday, the market walk needs 9 covered sites. The uphill walk needs 9 guides. Two shorter walks need 6 of each.';
+function badges(up=-1){const t=totals();return '<div class="badges">'+[t[0]===1?'site covered':'sites covered',t[1]===1?'Sunday guide':'Sunday guides'].map((x,i)=>'<span class="'+(i===up?'up':'')+'"><b>'+t[i]+'</b> '+x+'</span>').join('')+'</div>'}
 const tipKinds={strips:'lays the first strip',shade:'sets the first parasol',ferry:'loads the first crate',route:'finds two extra moves',film:'puts a clip in place',track:'logs each dip',polar:'works out the differences',loupe:'marks the wing details'};
 function ally(type){return s.team.find(i=>cast[i].slice(3).includes(type))}
 function shut(){if(sheet.open)sheet.close()}
 function modal(title,body){
- sheet.innerHTML='<div class="sheethead"><h2>'+title+'</h2>'+btn('close','×','close')+'</div><div class="inside">'+body+'</div>';
- sheet.querySelector('.close').setAttribute('aria-label','Close');if(!sheet.open)sheet.showModal();sheet.scrollTop=0
+ sheet.setAttribute('aria-labelledby','sheet-title');
+ sheet.innerHTML='<div class="sheethead"><h2 id="sheet-title">'+title+'</h2>'+btn('close','×','close')+'</div><div class="inside">'+body+'</div>';
+ sheet.querySelector('.close').setAttribute('aria-label','Close');if(!sheet.open)sheet.showModal();else sheet.querySelector('.close').focus({preventScroll:true});sheet.scrollTop=0
 }
 function go(to){s.stage=to;save();paint()}
 function layout(visual,html,cl=''){
- host.innerHTML='<div class="wrap '+cl+'">'+nav()+visual+'<article class="panel">'+html+'</article></div>';
+ host.innerHTML='<div class="wrap '+cl+'">'+nav()+visual+'<article class="panel">'+(!persist?small(saveNotice()):'')+html+'</article></div>';
 }
 function home(){
  page='home';
  host.innerHTML='<section class="poster">'+nav(true)+'<div class="cover"></div><div class="intro"><div class="kicker">Hong Kong &nbsp; 2034</div><h1>The Glass <i>Sea</i></h1>'+
- next(s?'resume':'new',s?(s.stage==='end'?'View your ending':'Continue · Chapter '+(chapter()+1)):'Begin the story',small(s?(s.stage==='end'?'Your route is saved on this device.':chapters[chapter()][0]+' · '+done()+' of 32 missions'):'A rooftop mystery &nbsp; / &nbsp; About an hour'))+'</div></section>';
+ next(s?'resume':'new',s?(s.stage==='end'?'View your ending':'Continue · Chapter '+(chapter()+1)):'Begin the story',small(saveNotice()||(s?(s.stage==='end'?'Your route is saved on this device.':chapters[chapter()][0]+' · '+done()+' of 32 missions'):'A rooftop mystery &nbsp; / &nbsp; About an hour')))+'</div></section>';
 }
 const intro=()=>layout(art('a0'),head('Hong Kong · June 2034','Breakfast on the roof')+
  para('You’re Sam. You grow vegetables on six rooftops in Kowloon. Your first job each morning is to take tomatoes down to the café. They pay you in cash and egg sandwiches.')+
@@ -88,33 +122,36 @@ function mission(){
 }
 function board(){
  const [k,id]=jobs[s.n],partner=ally(id),n=s.n;let won=false;
- layout(art(k),'<div class="turn"><h1>'+activities[id]+'</h1><span class="kicker">'+(levels[n]+1)+'/4</span></div>'+
+ layout(art(k),'<div class="turn"><h1>'+activities[id]+'</h1><span class="level">Mission '+(n+1)+'/32</span></div>'+
  (partner!==undefined?'<div class="quest">'+face(partner)+'<span>'+name(partner)+' '+tipKinds[id]+'.</span></div>':'')+
  '<div id="board"></div><div class="tools">'+btn('hint','Hint','alt')+btn('retry','Restart','alt')+btn('help','Let crew solve','alt')+'</div>'+btn('briefing','Read the task again','alt'),'playing');
- current=window.trials[id](el('board'),levels[n],()=>{
+ function record(){
    if(won||page!=='play'||n!==s.n)return;
-   won=true;s.wins[n]=replaying?'crew':'you';go('result');
- },partner!==undefined);
+   won=true;s.wins[n]=replaying?'crew':'you';s.stage='result';save();
+ }
+ function finish(){record();if(won&&page==='play'&&n===s.n)paint()}
+ finish.record=record;
+ current=window.trials[id](el('board'),levels[n],finish,partner!==undefined);
 }
 function echo(i){
  let effect=returns[i];
  if(!effect)return '';
  const pick=s.forks[effect[0]];
  if(pick===undefined)return '';
- return '<aside class="scrap"><b>You chose to '+forks[effect[0]][1+pick*2].replace(/^./,x=>x.toLowerCase())+'</b>'+effect[1+pick]+'</aside>'
+ return '<aside class="scrap"><b>Earlier choice · '+forks[effect[0]][1+pick*2]+'</b>'+effect[1+pick]+'</aside>'
 }
 function result(){
  const [k,id,,, , ,text]=jobs[s.n];
- layout(art(k,true),head(s.wins[s.n]==='crew'?'Solved by the crew':'Mission complete',activities[id],true)+para(text)+echo(s.n)+next('afterResult',s.n===31?'Compare notes':s.n%2?'Make a choice':'Continue'));
+ layout(art(k,true),head(s.wins[s.n]==='crew'?'Solved by the crew':'Mission complete',activities[id],true)+para(text)+echo(s.n)+next('afterResult',s.n===31?'Compare notes':s.n%2?'Make a choice':'Continue'),'result');
 }
 function fork(){
  let idx=Math.floor(s.n/2),[q,a,,b]=forks[idx];
- layout(art(jobs[s.n][0]),head('Your call &nbsp; / &nbsp; '+num(idx+1),'What will you do?')+badges()+para(q)+
- '<div class="act">'+choose('decision:0',a,'One more covered site')+choose('decision:1',b,'One more volunteer')+'</div>'+small('Your choices decide which routes will work on Sunday. Both kinds of help matter.'));
+ layout(art(jobs[s.n][0]),head('Your call &nbsp; / &nbsp; '+num(idx+1),'What will you do?')+badges()+small(targets)+para(q)+
+ '<div class="act">'+choose('decision:0',a,'One more covered site')+choose('decision:1',b,'One more Sunday guide')+'</div>');
 }
 function response(){
  let i=s.n>>1,a=s.forks[i],choice=forks[i];
- layout(art(jobs[s.n][0]),head(a?'Volunteer recruited':'Site covered',choice[1+a*2])+badges(a)+para(choice[2+a*2])+next('move',s.n%4===3?'Compare notes':'Continue'));
+ layout(art(jobs[s.n][0]),head(a?'Sunday guide recruited':'Site covered',choice[1+a*2])+badges(a)+para(choice[2+a*2])+next('move',s.n%4===3?'Compare notes':'Continue'));
 }
 function review(){
  const [q,a]=reviews[chapter()];
@@ -127,16 +164,18 @@ function reviewDone(){
 }
 function plan(){
  layout(art('h0'),head('Pinwheel Sunday','Choose the final route')+badges()+small('You can try any route. If you’re short of help, you’ll see what went wrong. Try another route afterwards.')+
- '<div class="card-list">'+plans.map(([title,desc,x,y],i)=>choose('plan:'+i,title,desc+' '+[x?x+' covers':'',y?y+' volunteers':''].filter(Boolean).join(' + ')+'. '+(endIndex(i)%2?'Ready.':'Short of help.'))).join('')+'</div>','plan');
+ '<div class="card-list">'+plans.map(([title,desc,x,y],i)=>choose('plan:'+i,title,desc+' '+[x?x+' covered sites':'',y?y+' guides':''].filter(Boolean).join(' + ')+'. '+(endIndex(i)%2?'Ready.':'Short of help.'))).join('')+'</div>','plan');
 }
+const summary=()=>done()+' missions · '+s.wins.filter(v=>v==='you').length+' solved by you · '+count(s.seen.length,'street detail')+' discovered';
 function final(){
  let i=endIndex(s.plan),[title,k,text,after]=endings[i];
- layout(art(k,false,['Hong Kong','香港']),head('Ending '+(i+1)+' of 6',title)+para(text)+para(after)+small(done()+' missions · '+s.wins.filter(v=>v==='you').length+' solved by you · '+s.seen.length+' street details discovered')+
+ layout(art(k,false,['Hong Kong','香港']),head('Ending '+(i+1)+' of 6',title)+para(text)+para(after)+'<p class="small" id="final-count">'+summary()+'</p>'+
  next('endings','See your endings',btn('chooseAgain','Try another final route','alt')+btn('home','Title screen','alt')),'explain');
 }
 function past(){
+ mergeEndings();
  modal('Endings',small('Each of the three routes has two outcomes. Your choices on the street decide how much help you have.')+
- '<div class="gallery">'+endings.map(([name,k],i)=>pref.ends.includes(i)?btn('memory:'+i,'<span class="photo">'+picture(k)+'</span>'+name,'print'):'<button class="locked" disabled>Ending '+(i+1)+'<br>'+plans[i>>1][0]+'</button>').join('')+'</div>'+btn('chooseAgain','Try a different route')+btn('restart','Start a new story','alt'));
+ '<div class="gallery">'+endings.map(([name,k],i)=>pref.ends.includes(i)?btn('memory:'+i,'<span class="photo">'+picture(k)+'</span>'+name,'print'):'<button class="locked" disabled>Ending '+(i+1)+'<br>'+plans[i>>1][0]+'</button>').join('')+'</div>'+(page==='end'?btn('chooseAgain','Try a different route')+btn('restart','Start a new story','alt'):btn('tab:album','Back to album','little')));
 }
 const filmNow=()=>s.n===0?0:s.n===1?1:s.n===15?2:3;
 function paint(){
@@ -159,33 +198,35 @@ function book(which){
  let html='<div class="tabs">'+tabs().map(([k,t])=>btn('tab:'+k,t,which===k?'on':'off')).join('')+'</div>';
  if(which==='guide'){
    html+=para('Hong Kong, 2034. Your neighbour has found something odd on the roof. Put down the tomatoes, pick up a camera and follow a dragonfly across town.')+small('Eight chapters · 32 field missions · Six endings')+small('Play with taps or clicks. There’s no timer. Choose two partners for each chapter and use Hint or Let crew solve at any time.')+
-   small(persist?'The game saves each scene on this device. An unfinished puzzle restarts when you reload.':'This browser is blocking saves. Keep this tab open to finish the story.')+
+   small(saveNotice()||'The game saves each scene on this device. An unfinished puzzle restarts when you reload.')+
    '<h3>About the story</h3>'+small('The characters, Pinwheel Walk and specific events are fictional. The insect behaviour is based on real research. The notebook explains the science as you go.')+sources();
  }
  if(which==='notes'){
-  html+=headlines()+badges()+small('Sunday’s routes need 9 covers, 9 volunteers, or 6 of each. Every two missions you choose where to help.')+
+  html+=headlines()+badges()+small(targets+' Every two missions you choose where to help.')+
   (page==='play'?btn('briefing','Read this task again','little'):'')+
   '<div class="card-list">'+Array.from({length:chapter()+1},(_,i)=>btn('chapter:'+i,'<b>'+num(i+1)+'</b><span>'+chapters[i][0]+'</span>'+arrow,'tile')).reverse().join('')+'</div>'+
   (s.n>=15&&done()>15?btn('model','Try the awning experiment','little'):'')+sources();
  }
  if(which==='people'){
   let known=[7,...people(chapter())];if(s.n>=4)known.push(4);if(s.n>=8)known.push(5);if(s.n>=17)known.push(6);
-  html+=known.map(i=>'<div class="row note">'+face(i)+'<div><h3>'+cast[i][0]+'</h3>'+small(cast[i][1]+(s.team.includes(i)?' · On your team':''))+small(cast[i][2])+(i<4?small(cast[i].slice(3).map(t=>activities[t]).join(' & ')+' · '+s.teams.filter(x=>x.includes(i)).length+' chapters together'):'')+'</div></div>').join('');
+  html+=known.map(i=>'<div class="row note">'+face(i)+'<div><h3>'+cast[i][0]+'</h3>'+small(cast[i][1]+(s.team.includes(i)?' · On your team':''))+small(cast[i][2])+(i<4?small(cast[i].slice(3).map(t=>activities[t]).join(' & ')+' · '+count(s.teams.filter(x=>x.includes(i)).length,'chapter')+' together'):'')+'</div></div>').join('');
  }
  if(which==='album'){
-  html+=small(s.seen.length+' of 32 details read. Tap any picture to read the story behind it.')+'<div class="gallery">'+jobs.slice(0,s.n+(page==='team'||page==='intro'||(page==='film'&&s.n===0)?0:1)).map(([k,,,title],i)=>btn('album:'+i,'<span class="photo">'+picture(k)+'</span>'+(s.seen.includes(i)?'✓ ':'')+title,'print')).reverse().join('')+'</div>';
-  if(!s.wins.length)html+=small('Pictures appear here as you visit each place.');
-  if(page==='end')html+=btn('endings','Your endings','little');
+  const countVisible=s.n+(page==='team'||page==='intro'||(page==='film'&&s.n===0)?0:1);
+  mergeEndings();
+  if(pref.ends.length)html+=btn('endings','Your endings','little');
+  html+=small(s.seen.length+' of 32 details read. Tap any picture to read the story behind it.')+'<div class="gallery">'+jobs.slice(0,countVisible).map(([k,,,title],i)=>btn('album:'+i,'<span class="photo">'+picture(k)+'</span>'+(s.seen.includes(i)?'✓ ':'')+title,'print')).reverse().join('')+'</div>';
+  if(!countVisible)html+=small('Pictures appear here as you visit each place.');
  }
  if(which==='prefs'){
   html+='<div class="switch">Larger text'+btn('big',pref.big?'On':'Off','little')+'</div><div class="switch">Reduce motion'+btn('reduce',pref.reduce?'On':'Off','little')+'</div>'+
-  small(persist?'This browser saves your progress between scenes. Reloading or returning to the title restarts any unfinished puzzle.':'Your browser is blocking saves. Keep this tab open.')+
+  small(saveNotice()||'This browser saves your progress between scenes. Reloading or returning to the title restarts any unfinished puzzle.')+
   (page==='home'?'':btn('home','Return to title','little'))+(s?btn('restart','Start a new story','alt'):'');
  }
  modal(title,html);
 }
 function sources(){return '<div class="links"><b>Field references</b><a target="_blank" rel="noopener" href="https://pubmed.ncbi.nlm.nih.gov/19699746/">How insects detect reflected light ↗</a><a target="_blank" rel="noopener" href="https://pubmed.ncbi.nlm.nih.gov/20455911/">Testing white grids on panels ↗</a><a target="_blank" rel="noopener" href="https://www.afcd.gov.hk/english/conservation/hkbiodiversity/speciesgroup/speciesgroup_dragonflies.html">Dragonflies of Hong Kong ↗</a></div>'}
-function headlines(){let c=chapter();return '<h3>'+chapters[c][0]+'</h3>'+small(chapters[c][4])+small(done()+' missions finished · '+s.wins.filter(w=>w==='you').length+' solved by you')}
+function headlines(){let c=chapter();return '<h3>'+chapters[c][0]+'</h3>'+small(chapters[c][4])+small(count(done(),'mission')+' finished · '+s.wins.filter(w=>w==='you').length+' solved by you')}
 function chapterNotes(i){
  let n=Math.min(done(),4*i+4);
  let items=jobs.slice(i*4,n).map((j,k)=>{
@@ -195,7 +236,7 @@ function chapterNotes(i){
  modal(chapters[i][0],small(chapters[i][3]+' · '+chapters[i][1])+para(chapters[i][4])+items+(s.answers[i]?'<aside class="scrap"><b>Field note</b>'+notes[i]+'</aside>':'')+btn('tab:notes','Back to notebook','little'))
 }
 function inspect(i,album=false){
- let j=jobs[i];if(!s.seen.includes(i)){s.seen.push(i);save();if(i===s.n&&host.querySelector('.more'))host.querySelector('.more').innerHTML='<b>+</b> Read again'}
+ let j=jobs[i];if(!s.seen.includes(i)){s.seen.push(i);save();if(page==='end')el('final-count').textContent=summary();if(i===s.n&&host.querySelector('.more'))host.querySelector('.more').innerHTML='<b>+</b> Read again'}
  modal(files[j[0][0]][j[0][1]],'<div class="photo">'+picture(j[0])+'</div>'+para(j[7])+btn(album?'tab:album':'close',album?'Back to album':'Back to the street','little'))
 }
 function model(n=5,grid=false){
@@ -208,21 +249,24 @@ function model(n=5,grid=false){
  modal('Try the awning',small('A model of Bo’s shop. Add people, then change the fabric. See where the dragonfly goes in this example.')+svg+'<div class="turn">'+btn('model:'+Math.max(0,n-1)+','+(+grid),'− One','little')+'<b>'+n+' waiting</b>'+btn('model:'+Math.min(9,n+1)+','+(+grid),'+ One','little')+'</div>'+btn('model:'+n+','+(+!grid),grid?'Remove the stripes':'Add white stripes','little')+small(!open?'Fewer than six people. The awning stays shut.':shine?'The cloth rolls out. Its reflection draws a dragonfly.':'The awning is open. The white stripes break up the reflection.'))
 }
 function action(e){
+ if(page==='play'&&s.stage==='result'){paint();return}
  const target=e.target.closest('button[data-a]');if(!target||target.disabled)return;
  const [a,v]=target.dataset.a.split(':'),i=Number(v);
  switch(a){
  case 'home':shut();cleanup();cleanup=()=>{};current?.destroy();current=null;home();resetFocus();break;
  case 'resume':paint();break;
- case 'new':s=fresh();go('intro');break;
+ case 'new':damaged=false;s=fresh();go('intro');break;
  case 'restart':askRestart();break;
  case 'opening':go('film');break;
  case 'afterFilm':if(s.n===0)teamScreen();else if(s.n===1)go('fork');else storyNext();break;
- case 'replay':cleanup();cleanup=window.flight(el('short'),shots[filmNow()][0],false);break;
+ case 'replay':cleanup();cleanup=window.flight(el('short'),shots[filmNow()][0],false,pref.reduce);break;
  case 'pick':{
    if(s.team.includes(i))s.team=s.team.filter(k=>k!==i);else{if(s.team.length===2)s.team.shift();s.team.push(i)}
-   save();chapterPage();break}
+   save();chapterPage();host.querySelector('[data-a="pick:'+i+'"]').focus({preventScroll:true});break}
  case 'depart':if(s.team.length===2){s.teams[chapter()]=[...s.team];go('mission')} break;
- case 'briefing':go('mission');break;
+ case 'briefing':{
+   const [,,who,title,setup,line]=jobs[s.n];
+   modal(title,para(setup)+talk(who,line)+btn('close','Back to the puzzle','little'));break}
  case 'play':case 'retry':go('play');break;
  case 'hint':current?.hint();break;
  case 'help':modal('Hand it over?',para('Your team will finish this puzzle. You keep the same story choices and endings.')+btn('solve','Let the crew finish')+btn('close','Keep trying','alt'));break;
@@ -231,10 +275,10 @@ function action(e){
  case 'decision':s.forks[s.n>>1]=i;go('response');break;
  case 'move':move();break;
  case 'answer':if(i===reviews[chapter()][2]){s.answers[chapter()]=true;go('reviewDone')}else{
-   target.disabled=true;el('reason').className='scrap';el('reason').textContent=reviews[chapter()][3]+' Try again.'}
+   target.disabled=true;el('reason').className='scrap';el('reason').textContent=reviews[chapter()][3]+' Try again.';el('reason').scrollIntoView?.({block:'nearest'})}
  break;
  case 'continue':if(s.n===15||s.n===23)go('film');else storyNext();break;
- case 'plan':s.plan=i;if(!pref.ends.includes(endIndex(i))){pref.ends.push(endIndex(i));write(prefsKey,pref)}go('end');break;
+ case 'plan':s.plan=i;if(!pref.ends.includes(endIndex(i))){pref.ends.push(endIndex(i));savePrefs()}go('end');break;
  case 'endings':past();break;
  case 'memory':modal(endings[i][0],'<div class="photo">'+picture(endings[i][1])+'</div>'+para(endings[i][2])+para(endings[i][3])+btn('endings','All endings','little'));break;
  case 'chooseAgain':go('plan');break;
@@ -246,10 +290,14 @@ function action(e){
  case 'album':inspect(i,true);break;
  case 'close':shut();break;
  case 'model':if(v){let [x,b]=v.split(',').map(Number);model(x,!!b)}else model();break;
- case 'big':case 'reduce':pref[a]=!pref[a];apply();write(prefsKey,pref);if(a==='reduce'&&page==='film'){cleanup();cleanup=window.flight(el('short'),shots[filmNow()][0],pref.reduce)}book('prefs');break;
+ case 'big':case 'reduce':pref[a]=!pref[a];apply();savePrefs();if(a==='reduce'&&page==='film'){cleanup();film(filmNow())}book('prefs');break;
  }
 }
 host.addEventListener('click',action);sheet.addEventListener('click',action);
+sheet.addEventListener('cancel',e=>{
+ const back=sheet.querySelector('.inside > [data-a="tab:album"]');
+ if(back){e.preventDefault();book('album')}
+});
 sheet.addEventListener('click',e=>{if(e.target===sheet){let b=sheet.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)shut()}});
 home();
 })();

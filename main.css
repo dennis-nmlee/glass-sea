@@ -6,7 +6,7 @@ html:has(dialog[open]){overflow:hidden}
 button,a,input{font:inherit;color:inherit;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 button{cursor:pointer;background:none;border:none;padding:0}
 button:disabled{opacity:.5;cursor:default}
-button:not(:disabled):active{transform:translateY(1px)}
+button:not(:disabled):not(.gf-btn):active{translate:0 1px}
 button:focus-visible,a:focus-visible{outline:3px solid var(--hot);outline-offset:3px}
 a{color:var(--teal);text-underline-offset:3px}
 #game:focus{outline:0}
@@ -142,7 +142,7 @@ dialog::backdrop{background:#052437ab;backdrop-filter:blur(5px)}
 .explain .copy{font-size:17px}
 body.big .copy{font-size:21px}
 body.big .small,body.big .speak .copy{font-size:18px}
-body.big button:not(#board button){font-size:18px}
+body.big button:not(:where(#board button)){font-size:18px}
 body.reduce *,body.reduce *:after,body.reduce *:before{transition:none!important;animation:none!important}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important}}
 @media(min-width:860px){
@@ -187,4 +187,34 @@ body.reduce *,body.reduce *:after,body.reduce *:before{transition:none!important
 @media(max-width:370px){.panel{gap:11px}.speak{gap:11px}.speak .face{width:52px;height:57px}.location small{font-size:12px}.more{font-size:13px;padding:0 9px}.location b{font-size:22px}.kicker{font-size:11px}.pips i{width:9px}.inside{padding:14px}.tools .alt{font-size:13px}.intro h1{font-size:49px}}
 @media(max-height:510px) and (max-width:859px) and (orientation:landscape){
 .poster{min-height:100svh}.intro{margin-left:0;min-height:360px;padding:72px 0 14px 4vw;gap:10px;width:47%}.cover{width:53%;inset:0 0 0 auto;height:100%}.poster:after{display:none}.intro h1{font-size:7.4vw}.intro h1 i{padding-left:0}.intro .small{font-size:12px}.intro .kicker{font-size:10px}.panel{gap:11px}.visual{height:160px}.location{display:none}.movie .visual{max-width:480px;margin-inline:auto}
+}
+.sheethead button{flex:0 0 44px}
+.level{font-size:13px;font-weight:bold;color:var(--red);white-space:nowrap}
+body.big #board :is(.gs-tip,.gf-copy){font-size:18px}
+body.big #board :is(.gs-feedback,.gf-note),body.big .quest span,body.big .scrap{font-size:17px}
+body.big .tabs button,body.big .tools .alt{font-size:16px;padding-inline:4px}
+body.big .navbtn,body.big .more{font-size:16px}
+body.big .sheethead button.close{font-size:28px}
+body.big .tabs{flex-wrap:wrap}
+body.big .note h3,body.big .small{overflow-wrap:anywhere}
+@media(max-width:859px) and (max-height:735px) and (orientation:portrait){
+ .intro{position:relative}
+ .intro:before{content:"";position:absolute;z-index:-1;inset:auto -50vw 0;height:calc(100% + 10px);background:linear-gradient(104deg,#fffdf5,var(--cream) 60%,#e5efe5);clip-path:polygon(0 14%,100% 0,100% 100%,0 100%)}
+ .intro{margin-top:auto;min-height:auto;padding-top:28px}
+ .poster{min-height:max(100svh,600px)}
+ .poster:after{display:none}
+ .cover{height:81%}
+}
+@media(max-width:859px) and (max-height:680px){
+ .result .visual{height:clamp(135px,29svh,193px)}
+ .playing .visual{height:87px}
+ .result .panel{gap:10px}
+}
+@media(max-width:370px){
+ body.big .tabs button{font-size:15px;padding-inline:2px}
+ body.big .navbtn,body.big .more{font-size:14px}
+ .level{font-size:12px}
+ .tools .alt{min-height:44px}
+ .inside .turn{gap:4px}
+ .inside .turn .little{padding:5px}
 }

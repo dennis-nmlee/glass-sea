@@ -83,11 +83,11 @@ const jobs = [
  'Kit asks the photographer for a correction. He changes his caption to “My favourite two dragonflies” and asks her to like it.'],
  ['d0','film',0,'The view from upstairs',
  'From the front seats upstairs on a tram, Kit points her camera down at the awnings along the Sheung Wan stretch of the walk.',
- 'Benny thinks the insects bring the people. I’m betting it goes the other way. Put this flight back together and watch the street below.',
+ 'Benny thinks the insects bring the people. I’m betting it goes the other way. Put the clips in order. I’ll check the street camera to see who was there first.',
  'One woman stops for a photo. Five people lean in to see what she’s pointing at. The cloth comes out. Only then does a second dragonfly turn towards the crowd.',
  'The tram driver rings the bell twice for a delivery trolley. Kit keeps both dings in the film to help her line up the street cameras.'],
  ['d1','shade',3,'A queue for nothing',
- 'Sol borrows six volunteers. They’ll line up outside a closed shop where nobody has seen a dragonfly today. Bo wants to keep the next stall shaded without opening its awning.',
+ 'Sol borrows six people from the wedding fair for ten minutes. They’ll line up outside a closed shop where nobody has seen a dragonfly today. Bo wants to keep the next stall shaded without opening its awning.',
  'Set the parasols for the real customers. I’ll get my six to stand here and look interested. We’ll see how long it takes.',
  'The empty shop’s blue awning unrolls. A dragonfly drops towards it. A man joins the back of the line and asks when the egg waffles will be ready.',
  'The closed shop sells bathroom taps. By the end of the test, two people have asked to see the catalogue.'],
@@ -167,7 +167,7 @@ const jobs = [
  'The island crew has its parasols. Teo delivers the last ones to Benny, who puts a chair under each and sends you a bag of waffles. All of them are whole.',
  'The breakfast turns out to be a tin of Danish butter cookies. To Teo’s delight, it actually contains cookies.'],
  ['h0','shade',3,'The first wave',
- 'The walk begins. The queue at the first pinwheel stand backs up towards the lane below the pond. Sol needs a shaded place for people to wait while she moves the stall.',
+ 'Registration opens. The queue at the first pinwheel stand backs up towards the lane below the pond. Sol needs a shaded place for people to wait while she moves the stall.',
  'Give me a clear path down the middle. I’ll send the first group through, then bring the rest round by the arcade.',
  'The walkers take the turn. For a minute the lane is quiet. Then someone spots a dragonfly, points up and calls out. Everyone behind them looks up too.',
  'A volunteer is handing out left-handed pinwheels. Bo turns one over and gives it back. “There. Right-handed.”'],
@@ -179,7 +179,7 @@ const jobs = [
  ['h2','loupe',0,'Who came back?',
  'At your rooftop garden, Kit has photos from the pond, the arcade and the stalls. She holds up Thursday’s shot of the amber visitor. One wing has a tiny nick.',
  'It won’t be the red one we just saw. Take your time. If you find a match, I’ll tell you where I took it.',
- 'It’s the amber one. Kit took the matching photo at the pond just before noon. At least one made it back. Downstairs a queue is forming around her screen. Sol needs a plan for the final walk and for next year.',
+ 'It’s the amber one. Kit took the matching photo at the pond just before noon. It looks like at least one made it back. Downstairs a queue is forming around her screen. The walk starts at noon. Sol needs your route now.',
  'Kit finally got round to photographing that flat. A dragonfly in the kitchen window has become its main selling point.']
 ];
 
@@ -227,7 +227,7 @@ const forks=[
  ['Benny’s customers need seats in the shade even when the queue is short. What can you offer?',
  'Give him the first full cover','Benny sets the motor to stay open. The new stripes reflect in his tea. He calls Bo over to have a look.',
  'Put a helper on parasol duty','A regular offers to turn the parasols with the sun. Benny puts a pot of tea beside her chair.'],
- ['The last group is about to arrive. A gap has opened up by the old gate.',
+ ['The last group is about to check in. A gap has opened up by the old gate.',
  'Cover the glass over the side lane','The light on the glass dims. A winged shadow crosses the new cover and keeps going.',
  'Put a guide at the corner','The guide invites the last group to help fold paper toys. By the time they finish, the lane is empty.']
 ];
@@ -239,7 +239,7 @@ const reviews=[
  ['Why did the back wall catch your attention?',['The first flights came from behind it.','A shop had mounted a camera there.','All the awnings faced it.'],0,'Even before the stalls opened, dragonflies flew out over that wall.'],
  ['What were the empty skins on the reeds?',['Eggs that dried out.','Insects trapped by the rain.','Cases left behind when young dragonflies took flight.'],2,'The pond is a nursery. Fai wants to keep the walkers away from it.'],
  ['Why did Benny override the sensor?',['To sell more maps.','To keep his regulars in the shade.','To dry the cloth.'],1,'A few people need shade even when there aren’t six of them.'],
- ['What can you tell Sol for certain?',['One of the roof visitors made it back to the pond.','Every dragonfly found water.','The new covers work everywhere.'],0,'A match tells you about one insect. You’d have to watch for much longer to know about the rest.']
+ ['Which conclusion does Kit’s photo support?',['One of the roof visitors probably made it back to the pond.','Every dragonfly found water.','The new covers work everywhere.'],0,'The wing mark is a clue about one insect. You’d have to watch for much longer to know about the rest.']
 ];
 const plans=[
  ['Keep the market walk','Cover the busiest shopfronts. People can stay for lunch and keep the original route.',9,0],

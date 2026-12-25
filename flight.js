@@ -16,7 +16,7 @@
     return paths.get(s);
   }
 
-  window.flight = function (canvas, scene, reduce = false) {
+  window.flight = function (canvas, scene, reduce = false, once = false) {
     let c = canvas.getContext('2d', {alpha: false});
     if (!c) return () => {};
     const box = (x,y,w,h,v) => { c.fillStyle=v; c.fillRect(x,y,w,h); };
@@ -572,6 +572,7 @@
       if(dt>=1000/32) {
         if(Number.isFinite(dt))elapsed+=min(dt,120)*.001;
         prev=ms;render(elapsed);
+        if(once&&elapsed>=10)return;
       }
       raf=requestAnimationFrame(frame);
     }

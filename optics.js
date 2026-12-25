@@ -66,7 +66,7 @@
     const samples=panes[level], n=samples.length, indices=charRange(n), howMany=[1,2,2,3][level];
     const drop = i=>samples[i][0]-samples[i][1];
     const order = [...indices].sort((a,b)=>drop(b)-drop(a)).slice(0,howMany);
-    let reached=false,chosen=[],assisted=boost;
+    let reached=false,chosen=[],assisted=boost,firstHint=true;
     const instructions = [
       'Turn the filter from 0° to 90°. Which reading drops the most? Tap its letter.',
       'Turn the filter to 90°. Tap both letters where the reading drops by at least 40 points.',
@@ -102,6 +102,11 @@
         b.setAttribute('aria-label',letter(i)+', zero degrees '+h+(reached?', ninety degrees '+v:''));
       }
     }
+    function keepMatches(){
+      if(level===1){chosen=chosen.filter(i=>order.includes(i));return;}
+      const mismatch=chosen.findIndex((i,j)=>order[j]!==i);
+      if(mismatch>=0)chosen.length=mismatch;
+    }
     function select(i) {
       if(!reached){say('Use the slider or tap 90° first.');return;}
       if(chosen.includes(i)) {
@@ -113,8 +118,9 @@
       if(chosen.every((x,j)=>level===1?order.includes(x):order[j]===x)){finish();return;}
       const bad=chosen.find((x,j)=>level===1?!order.includes(x):order[j]!==x);
       const result=drop(bad)>0?'dropped by '+drop(bad):'rose by '+(-drop(bad));
-      chosen=[];
-      say(letter(bad)+' '+result+'. '+(level===1?'Look for drops of 40 or more.':'Try the largest drop first.'),true);
+      keepMatches();
+      say(letter(bad)+' '+result+'. '+(chosen.length?'Kept '+chosen.map(letter).join(', ')+'. ':'')+
+        (level===1?'Look for a drop of at least 40.':chosen.length?'Choose the next biggest drop.':'Try the biggest drop first.'),true);
       assisted=true;
       refresh();
     }
@@ -124,8 +130,14 @@
     indices.forEach(i=>control(i).onclick=()=>select(i));
     refresh();
     return bind(()=>{
-      assisted=true;dial.value=90;chosen=[];refresh();
-      say('↓ means a drop. Start with '+letter(order[0])+', down '+drop(order[0])+' points.');
+      assisted=true;dial.value=90;keepMatches();refresh();
+      if(firstHint&&!chosen.length){
+        firstHint=false;
+        say('Compare the arrows below each letter. ↓ shows how much the light fell. Tap Hint again for a letter.');
+        return;
+      }
+      const next=order.find(i=>!chosen.includes(i));
+      say((chosen.length?'Kept '+chosen.map(letter).join(', ')+'. Next, tap ':'↓ means a drop. Tap ')+letter(next)+', down '+drop(next)+' points.');
     });
   };
 
@@ -144,7 +156,8 @@
       rect(0,0,340,185,'url(#gs-day)')+dot(270-level*48,37,21,'#fffcd9')+
       path('M0 115L53 77L75 95L84 91L113 111L145 97L184 122L209 94L220 99L262 64L277 80L292 77L340 116V156H0Z','#9dccd9')+
       skyline+rect(0,150,340,35,'#267e92')+rect(0,148,340,2,snow)+
-      charRange(20).map(j=>rect((j*47)%330,153+(7*j)%21,12+j%8,1,'#bceff7','opacity=".6"')).join('')+
+      (level===3?charRange(20).map(j=>rect((j*47)%330,153+(7*j)%21,12+j%8,1,'#bceff7','opacity=".6"')).join(''):
+        rect(0,150,340,12,level?'#196488':'#7cbac6')+charRange(10).map(j=>path('M'+(j*38)+' 149l-8 14','none',snow,2)).join(''))+
       rect(0,162,340,23,'#16485e')+txt(85,178,'LEFT','white',12)+txt(255,178,'RIGHT','white',12)+
       path('M170 0V183','none',ink,1,'opacity=".35" stroke-dasharray="4 4"');
   }
@@ -167,8 +180,8 @@
       range('Video position',1000,button('play','Play'),'<span class="gs-clock"></span>')+
       '<div class="gs-stack">'+indices.map(i=>button(i,'<b>'+letter(i)+'</b><small></small>','gs-shot','style="--flight:'+flightInk[i]+'"')).join('')+'</div>'+
       button('mark','Choose a letter','gs-confirm','disabled'),
-      boost?'Kit’s camera circles each dip. L means left and R means right.':'Kit’s camera circles each dip. Replay as often as you like.');
-    let t=0, playing=false, last=0, request, selected=-1, assisted=boost;
+      boost?'Kit marks each dip. L means left and R means right.':'Kit marks each dip. Replay as often as you like.');
+    let t=0, playing=false, last=0, request, selected=-1, assisted=boost, watched=0;
     const scrub=q('input');
     const flies=indices.map(i=>{
       const group=q('[data-fly="'+i+'"]');
@@ -178,11 +191,12 @@
     });
     function draw(){
       const now=t*(events.length+1);
+      watched=Math.max(watched,Math.floor(now+.03));
       let splash='';
       indices.forEach(i=>{
         const {group,body,label:b}=flies[i];
         const phase=now*.87+i*1.87, x0=170+125*Math.sin(phase), y0=23+i*(indices.length===4?30:39);
-        let x=x0,y=y0,dx=125*.87*Math.cos(phase),tilt=0;
+        let dipping=false,x=x0,y=y0,dx=125*.87*Math.cos(phase),tilt=0;
         events.forEach(([id,right],j)=>{
           const dt=Math.abs(now-j-1);
           if(id!==i||dt>.94)return;
@@ -193,10 +207,13 @@
           tilt=dt<.5?-24*Math.sin(2*Math.PI*(now-j-1)):0;
           y=y0+(146-y0)*Math.max(0,Math.cos(Math.PI*Math.min(.5,dt*.97)))**2;
           if(dt<.19&&(selected<0||i===selected)){
+            dipping=true;
             const scale=1.4-dt*3;
-            splash='<g transform="translate('+aim+' 151) scale('+scale+' .34)">'+dot(0,0,17,'none',snow,4)+dot(0,0,11,'none',flightInk[i],3)+'</g>';
+            splash=level!==3?'<g transform="translate('+aim+' 147)">'+path( 'M-18 -6v15h12M18 -6v15H6','none',snow,5)+path('M-18 -6v15h12M18 -6v15H6','none',flightInk[i],2)+'</g>':'<g transform="translate('+aim+' 151) scale('+scale+' .34)">'+dot(0,0,17,'none',snow,4)+dot(0,0,11,'none',flightInk[i],3)+'</g>';
           }
         });
+        b.classList.toggle('is-dipping',dipping);
+        if(dipping&&group.nextSibling)group.parentNode.appendChild(group);
         group.setAttribute('opacity',selected<0||i===selected?1:.14);
         group.setAttribute('transform','translate('+x.toFixed(1)+' '+y.toFixed(1)+')');
         const face=dx<0?-1:1, flap=.77+.23*Math.cos(now*42+i*2);
@@ -231,12 +248,13 @@
       selected=selected===i?-1:i;
       control('mark').disabled=selected<0;
       control('mark').textContent=selected<0?'Choose a letter':'Pick '+letter(selected);
+      if(selected>=0)control('mark').scrollIntoView?.({block:'nearest'});
       draw();
       say(selected<0?'Watch all the flights.':'Tap '+letter(selected)+' again to see all the flights.');
     });
     control('mark').onclick=()=>{
       if(selected<0)return;
-      if(t===0){say('Play the clip or drag the slider to watch the flight.');return;}
+      if(watched<events.length){say('Watch all the dips first. Press Play or drag the slider to the end, then pick a letter.');return;}
       pause();
       if(selected===answer){finish();return;}
       assisted=true;
@@ -246,7 +264,7 @@
     draw();
     return bind(()=>{
       assisted=true; draw();
-      say('Watch the letters below. L means a dip on the left. R means a dip on the right. Drag to the end for the full list.');
+      say('Watch the letters below. L means a dip on the left. R means a dip on the right. Drag to the end or press End on the slider for the full list.');
     },pause);
   };
 
@@ -316,6 +334,7 @@
     redraw();
     return bind(()=>{
       pick=-1;
+      redraw();
       let next=locked;
       while(next<n&&order[next]===next)next++;
       if(next===n){say('All the clips line up. Tap Check order.');return;}
@@ -407,7 +426,7 @@
     };
     draw();
     return bind(()=>{
-      assisted=true;zoom=0;draw();
+      assisted=true;draw();
       say('The original has '+describe(photo)+'.');
     });
   };

@@ -24,11 +24,16 @@
       const focus = document.activeElement;
       const key = space.contains(focus) && focus.matches(':focus-visible') ? focus.dataset.gf : undefined;
       space.innerHTML = html;
-      if(key!==undefined) space.querySelector(`[data-gf="${key}"]`)?.focus({preventScroll:true});
+      if(key!==undefined) {
+        const slot=focus.dataset.slot;
+        const next=space.querySelector(`[data-gf="${key}"]`) || (slot && space.querySelector(`[data-slot="${slot}"]`));
+        (next?.disabled || next?.tabIndex===-1 ? space.querySelector('.gf-step') : next)?.focus({preventScroll:true});
+      }
       message(text);
       if(done && !finished) {
         finished=true;
         field.classList.add('gf-done');
+        win.record?.();
         timeout=setTimeout(win,550);
       }
     }
@@ -145,14 +150,15 @@
           const moving=i===cur&&from!==undefined;
           const offset=moving?`--gf-x:${(x(from)-x(cur))*5-50}%;--gf-y:${(y(from)-y(cur))*4-50}%`:'';
           return button(i,title+' at '+label(i),`<span>${({here:rider,end:flag,stop:parcel,hit:tick,cross:''})[type]}</span>`,
-            `gf-dot gf-${type}${moving?' gf-moving':''}${clickable?' gf-step':''}`,`style="left:${x(i)}%;top:${y(i)}%;${offset}" ${clickable?'':'aria-disabled="true"'}`);
+            `gf-dot gf-${type}${moving?' gf-moving':''}${clickable?' gf-step':''}`,`style="left:${x(i)}%;top:${y(i)}%;${offset}" ${clickable?'':'aria-disabled="true" tabindex="-1"'}`);
         }).join('');
         const trip = `<div class="gf-chart">${drawMap()}${dots}</div>`;
         const undo=button('undo','Undo one step','↶ &nbsp; Undo','gf-undo',path.length===1?'disabled':'');
         const help = won?'All kits delivered.':!left?'No moves left. Undo a few steps to try a shorter route.':
+          !finishFrom(path)?'Too few moves left to finish. Undo a step or tap Hint.':
           cur===end?'You reached the flag early. Deliver the other kits and return here.':
           delivery===stops.length?'All kits delivered. Head to the flag.':'Orange rings show your next moves. The red line is your trail.';
-        draw(meter(`<b>${left}</b> moves`,`<b>${delivery}/${stops.length}</b> kits ${undo}`)+trip,lead||help,won);
+        draw(meter(`<b>${left}</b> ${left===1?"move":"moves"}`,`<b>${delivery}/${stops.length}</b> kits ${undo}`)+trip,lead||help,won);
       }
       render(boost?'Your crew arranged a lift. You get two extra moves.':'');
       return {
@@ -262,8 +268,8 @@
         const boats=bins.map((bin,i)=>{
           const weight=sum(bin),ok=weight===target[i]&&!bin.includes(0);
           const slots=list(3,j=>bin[j]?
-            button('r'+bin[j],`Unload ${bin[j]} kilos from boat ${name(i)}`,bin[j],'gf-box gf-loaded'):
-            button('b'+i+'_'+j,`Load boat ${name(i)}, slot ${j+1}`,'+','gf-slot'));
+            button('r'+bin[j],`Unload ${bin[j]} kilos from boat ${name(i)}`,bin[j],'gf-box gf-loaded',`data-slot="${i}-${j}"`):
+            button('b'+i+'_'+j,`Load boat ${name(i)}, slot ${j+1}`,'+','gf-slot',`data-slot="${i}-${j}"`));
           return `<div class="gf-boat ${ok?'gf-ready':''}"><div class="gf-cabin"><b>${name(i)}</b><span>${weight}/${target[i]}</span></div>${slots}</div>`;
         }).join('');
         draw(`<div class="gf-pier" style="--b:${bins.length}"><div class="gf-dock ${bins.length===2?'gf-short':''}">${dock}</div><div class="gf-water">${harbour}${boats}</div></div>`,
@@ -281,7 +287,15 @@
           if(id[0]==='b'){
             if(!selected)return message('Pick a crate on the dock first.');
             const left=target[i]-sum(bins[i]);
-            if(selected>left)return message(`Boat ${name(i)} only has room for ${left} kg more. Try a different crate.`);
+            if(selected>left){
+              const available=cargo.filter(kg=>!bins.flat().includes(kg)).sort((a,b)=>a-b);
+              const empty=bins[i].filter(w=>!w).length;
+              if(sum(available.slice(0,empty))>left){
+                const wrong=bins[i].find(kg=>kg&&!solution[i].includes(kg));
+                return message(`Boat ${name(i)} needs three crates. Tap a loaded crate to take it off.`,wrong?'r'+wrong:undefined);
+              }
+              return message(`Boat ${name(i)} only has room for ${left} kg more. Try a different crate.`);
+            }
             bins[i][Number(id.at(-1))]=selected;selected=null;
             if(bins[i].includes(0)&&sum(bins[i])===target[i])
               return render(`Boat ${name(i)} needs three crates in total. Unload a heavy one.`);

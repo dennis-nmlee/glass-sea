@@ -14,11 +14,11 @@ output{line-height:1.4;display:block;margin:7px}
 <button id="run">Test 32 missions</button><button id="refresh">Start fresh</button>
 <a href="./">Open normal game</a></div>
 <output id="log">Play inside the frame without changing your saved game. Or run a scripted test of all 32 missions.</output>
-<iframe title="Game under test" id="frame" width="390" height="844" src="./index.html?practice=1&amp;edition=2"></iframe>
+<iframe title="Game under test" id="frame" width="390" height="844" src="./index.html?practice=1&amp;edition=3"></iframe>
 <script>
 const box=document.getElementById('frame'),sz=document.getElementById('sz'),log=document.getElementById('log'),run=document.getElementById('run');
 sz.onchange=()=>{let [w,h]=sz.value.split(' × ');box.width=w;box.height=h};
-const reload=()=>box.src='./index.html?practice=1&edition=2';
+const reload=()=>box.src='./index.html?practice=1&edition=3';
 document.getElementById('refresh').onclick=()=>{if(!run.disabled){reload();log.textContent='Starting a fresh run. Your real game is untouched.'}};
 run.onclick=async()=>{
  run.disabled=true;sz.disabled=true;
@@ -26,28 +26,73 @@ run.onclick=async()=>{
  const id=k=>'[data-gs="'+k+'"]';let pass=0,steps=0,problems=[],endings=[];
  const tap=k=>{const b=q(k);if(!b||b.disabled)throw Error('Unavailable control '+k);b.click();steps++};
  const hit=k=>tap(a(k));
- let n=0;
- const check=k=>{if(doc().documentElement.scrollWidth>Number(box.width)+1)problems.push(k+' '+(n+1))};
+ let n=0,assertions=0;
+ const expect=(ok,msg)=>{if(!ok)throw Error(msg);assertions++};
+ const gf=k=>'[data-gf="'+k+'"]';
+ const down=i=>q(id(i))?.getAttribute('aria-pressed')==='true';
+ function stablePress(selector){
+   const b=q(selector),before=b.getBoundingClientRect();
+   const style=doc().createElement('style');
+   style.textContent=[...doc().styleSheets].flatMap(s=>[...s.cssRules]).filter(r=>r.selectorText?.includes(':active')).map(r=>r.cssText.replaceAll(':active','.test-held')).join('\n');
+   doc().head.appendChild(style);
+   b.classList.add('test-held');
+   const after=b.getBoundingClientRect();
+   b.classList.remove('test-held');style.remove();
+   expect(Math.abs(before.x-after.x)<2&&Math.abs(before.y-after.y)<2,'Press moved '+selector);
+ }
+ const check=k=>{
+   const w=Number(box.width);
+   if(doc().documentElement.scrollWidth>w+1)problems.push(k+' '+(n+1));
+   for(const b of doc().querySelectorAll('button:not(.gf-moving),input')){
+     const r=b.getBoundingClientRect();
+     if(r.width&&(r.left< -2||r.right>w+2)){problems.push(k+' '+(n+1)+' '+(b.dataset.a||b.className));break}
+   }
+ };
  const level={}, strategy=document.getElementById('strategy').value;
  try{
   const loaded=new Promise(r=>box.addEventListener('load',r,{once:true}));reload();await loaded;
-  check('Cover');hit('new');hit('opening');hit('afterFilm');
+  if(Number(box.width)<=320){hit('book');hit('tab:prefs');hit('big');hit('close')}
+  check('Cover');hit('new');hit('opening');
+  const prev=q(a('replay')).textContent;
+  hit('book');hit('tab:prefs');hit('reduce');expect(q(a('replay')).textContent!==prev,'Film text did not update');hit('reduce');hit('close');hit('afterFilm');
   for(n=0;n<32;n++){
    log.textContent='Checking mission '+(n+1)+' of 32 at '+sz.value;
-   if(n%4===0){hit('pick:0');hit('pick:2');check('Team');hit('depart')}
-   check('Story');hit('detail');hit('close');hit('play');check('Board');
+   if(n%4===0){const team=n&&strategy==='cover'?[1,n===4?2:3]:n>=8&&strategy==='guide'?[0,3]:[0,2];for(const who of team)hit('pick:'+who);check('Team');hit('depart')}
+   check('Story');if(n!==31){hit('detail');check('Photo');hit('close')}hit('play');check('Board');
    const type=['track','polar','film','route','shade','loupe','strips','track','ferry','route','polar','loupe','film','shade','track','strips','ferry','polar','route','film','loupe','strips','shade','track','ferry','route','film','polar','ferry','shade','strips','loupe'][n];
    let l=level[type]||0;level[type]=l+1;
+   if(n===3){
+     stablePress('.gf-step');
+     tap(gf(13));tap(gf(14));expect(q('.gf-note').textContent.includes('Too few'),'Unreachable route');
+     tap(gf('undo'));tap(gf('undo'));
+   }
+   if(n===4)stablePress('.gf-pivot');
+   if(n===8){
+     if(q(gf('c9'))){tap(gf('c9'));tap(gf('b0_0'))}
+     tap(gf('c8'));tap(gf('b0_1'));tap(gf('c1'));tap(gf('b0_2'));
+     expect(q('.gf-note').textContent.includes('take it off'),'Boat at capacity');
+     tap(gf('r8'));
+   }
    if(q('.gf-field')){
      for(let j=0;j<60&&!q('.gf-done');j++){hit('hint');tap('.gf-cue')}
      for(let j=0;j<80&&!q(a('afterResult'));j++)await wait(40)
    }else if(type==='polar'){
-    tap(id('end'));for(const i of [[1],[1,3],[3,0],[2,4,0]][l])tap(id(i))
-   }else if(type==='loupe'){tap(id([2,0,3,4][l]));tap(id('confirm'))}
+    tap(id('end'));
+    if(l===3){tap(id(2));tap(id(4));tap(id(3));hit('hint');expect(down(2)&&down(4)&&!down(3),'Correct filters lost');tap(id(0))}
+    else for(const i of [[1],[1,3],[3,0]][l])tap(id(i))
+   }else if(type==='loupe'){
+    tap(id(0));tap(id('confirm'));hit('hint');expect(!down('z0'),'Zoom lost after wrong answer');tap(id([2,0,3,4][l]));tap(id('confirm'))}
    else if(type==='film'){
-    for(const [x,y] of [[[2,3]],[[2,3]],[[2,4],[4,5]],[[2,3],[3,4]]][l]){tap(id(x));tap(id(y))}tap(id('check'))
+    tap(id(2));hit('briefing');hit('close');expect(down(2),'Re-reading the task reset the clips');
+    hit('hint');expect(!down(2),'Hint left a clip selected');
+    const swaps=[[[1,3],[2,3]],[[1,2],[2,3]],[[1,3],[2,4],[4,5]],[[1,5],[2,3],[3,4]]][l];
+    if(q(id(1)).disabled)swaps.shift();
+    for(const [x,y] of swaps){tap(id(x));tap(id(y))}tap(id('check'))
    }else if(type==='track'){
-    let t=q('#board input');t.value=1000;t.dispatchEvent(new box.contentWindow.Event('input'));tap(id([0,2,1,3][l]));tap(id('mark'))
+    let t=q('#board input');
+    t.value=1;t.dispatchEvent(new box.contentWindow.Event('input'));tap(id([0,2,1,3][l]));tap(id('mark'));
+    expect(q(id('mark')),'Early answer accepted');tap(id([0,2,1,3][l]));
+    t.value=1000;t.dispatchEvent(new box.contentWindow.Event('input'));tap(id([0,2,1,3][l]));tap(id('mark'))
    }
    check('Result');hit('afterResult');pass++;
    if(n===1)hit('afterFilm');
@@ -57,7 +102,12 @@ run.onclick=async()=>{
   }
   check('Final choices');
   for(let i=0;i<3;i++){hit('plan:'+i);check('Final');endings.push(q('h1').textContent);if(i!==2)hit('chooseAgain')}
-  log.textContent=pass+'/32 missions passed at '+sz.value+' · '+steps+' actions · Overflow '+(problems.join(', ')||'none')+' · '+endings.join(' / ');hit('home');check('Saved title');hit('resume');hit('home')
+  hit('book');hit('tab:album');hit('album:31');hit('tab:album');hit('close');
+  expect(q('#final-count').textContent.includes('32 street details'),'Ending summary out of date');
+  hit('home');check('Saved title');hit('resume');hit('endings');hit('restart');hit('new');hit('book');hit('tab:album');hit('endings');
+  expect(!q(a('chooseAgain'))&&doc().querySelectorAll('[data-a^="memory:"]').length===3,'Album lost or bypassed the new story');
+  hit('close');hit('book');hit('tab:prefs');hit('home');
+  log.textContent=pass+'/32 missions passed at '+sz.value+' · '+steps+' actions · '+assertions+' regression checks · Overflow '+(problems.join(', ')||'none')+' · '+endings.join(' / ');
  }catch(e){log.textContent='Stopped at '+(n<32?'mission '+(n+1):'the ending')+' · '+e.message+' · '+pass+' passed. Overflow '+problems.join(', ')}
  run.disabled=false;sz.disabled=false;
 };

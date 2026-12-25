@@ -246,6 +246,9 @@ body.big .note h3,body.big .small{overflow-wrap:anywhere}
 }
 
 
+@media(max-width:859px){
+  .result .visual[data-scene="p0"] .location{bottom:10%}
+}
 /* In some pictures the action happens at both edges of the frame. */
 @media(min-width:860px){
   .wrap .visual.panorama:before {

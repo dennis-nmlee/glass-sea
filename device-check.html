@@ -18,12 +18,12 @@ figcaption{padding:14px;line-height:1.45}figcaption b{color:#ac301c;display:bloc
 <button id="run">Test 32 missions</button><button id="refresh">Start fresh</button>
 <a href="./">Open normal game</a></div>
 <output id="log">Play inside the frame without changing your saved game. Or run a scripted test of all 32 missions.</output>
-<iframe title="Game under test" id="frame" width="390" height="844" src="./index.html?practice=1&amp;edition=8"></iframe>
+<iframe title="Game under test" id="frame" width="390" height="844" src="./index.html?practice=1&amp;edition=9"></iframe>
 <details id="proof" hidden><summary>Review the pictures and text from this run · Contains spoilers</summary><div id="scenes"></div></details>
 <script>
 const box=document.getElementById('frame'),sz=document.getElementById('sz'),log=document.getElementById('log'),run=document.getElementById('run');
 sz.onchange=()=>{let [w,h]=sz.value.split(' × ');box.width=w;box.height=h};
-const reload=()=>box.src='./index.html?practice=1&edition=8';
+const reload=()=>box.src='./index.html?practice=1&edition=9';
 document.getElementById('refresh').onclick=()=>{if(!run.disabled){reload();log.textContent='Starting a fresh run. Your real game is untouched.'}};
 run.onclick=async()=>{
  run.disabled=true;sz.disabled=true;
@@ -61,9 +61,10 @@ run.onclick=async()=>{
       (k==='Decision'?decisions[n>>1]:k==='Final choices'?'l1':k==='Photo'||k==='Board'?sequence.Story[n]:null);
     if(key==='p0')expect(!!picture.querySelector('svg svg')===(k==='Result'&&n===14),'Map close-up on the wrong screen');
     if(k==='Result'&&n===14){
-     const box=picture.querySelector('svg svg').getBoundingClientRect();
+     // The nested SVG bounds include the entire magnified atlas, even the part behind its clip.
+     const box=picture.querySelector('rect[fill="#fffdf0"]').getBoundingClientRect();
      const label=q('.visual .location').getBoundingClientRect();
-     expect(!label.width||box.bottom<label.top||box.left>label.right,'Map caption overlaps the inset');
+     expect(!label.width||box.bottom+2<label.top||box.left>label.right+2,'Map caption overlaps the inset');
     }
     if(want)expect(want===key,k+' expected '+want+' but got '+key);
     expect(alt&&alt!=='undefined'&&picture.querySelector('image').getAttribute('href')===key[0]+'.webp','Invalid illustration for '+k);

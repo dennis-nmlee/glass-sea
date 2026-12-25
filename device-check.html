@@ -16,14 +16,14 @@ figcaption{padding:14px;line-height:1.45}figcaption b{color:#ac301c;display:bloc
 <select aria-label="Screen size" id="sz"><option>390 × 844</option><option>320 × 568</option><option>430 × 932</option><option>500 × 846</option><option>768 × 1024</option><option>1280 × 800</option><option>1363 × 936</option><option>852 × 393</option></select>
 <select aria-label="Strategy" id="strategy"><option value="mix">Mix both</option><option value="cover">More covers</option><option value="guide">More guides</option></select>
 <button id="run">Test 32 missions</button><button id="refresh">Start fresh</button>
-<a href="./">Open normal game</a></div>
+<a href="sound-check.html">Check sound</a> <a href="./">Open game</a></div>
 <output id="log">Play inside the frame without changing your saved game. Or run a scripted test of all 32 missions.</output>
-<iframe title="Game under test" id="frame" width="390" height="844" src="./index.html?practice=1&amp;edition=9"></iframe>
+<iframe title="Game under test" id="frame" width="390" height="844" src="./index.html?practice=1&amp;edition=10"></iframe>
 <details id="proof" hidden><summary>Review the pictures and text from this run · Contains spoilers</summary><div id="scenes"></div></details>
 <script>
 const box=document.getElementById('frame'),sz=document.getElementById('sz'),log=document.getElementById('log'),run=document.getElementById('run');
 sz.onchange=()=>{let [w,h]=sz.value.split(' × ');box.width=w;box.height=h};
-const reload=()=>box.src='./index.html?practice=1&edition=9';
+const reload=()=>box.src='./index.html?practice=1&edition=10';
 document.getElementById('refresh').onclick=()=>{if(!run.disabled){reload();log.textContent='Starting a fresh run. Your real game is untouched.'}};
 run.onclick=async()=>{
  run.disabled=true;sz.disabled=true;
@@ -73,7 +73,7 @@ run.onclick=async()=>{
      const ratio=picture.clientWidth/picture.clientHeight;
      expect(Math.abs(ratio-750/494)<0.02,'Cropped desktop scene '+key);
     }
-    if(k!=='Board'){
+    if(k!=='Board'&&!q('dialog[open] #playing')){
       const figure=document.createElement('figure'),caption=document.createElement('figcaption'),name=document.createElement('b');
       figure.append(picture.cloneNode(true));name.textContent=(n<32?'M'+(n+1)+' · ':k==='Photo'?'M32 · ':'')+k+' · '+alt;
       const article=q('dialog[open] .inside')||q('article');
@@ -81,7 +81,7 @@ run.onclick=async()=>{
     }
    }else if(k!=='Cover'&&k!=='Saved title')throw Error('Missing picture on '+k);
    const w=Number(box.width);
-   if(doc().documentElement.scrollWidth>w+1)problems.push(k+' '+(n+1));
+   if(doc().documentElement.scrollWidth>w+1||q('dialog[open]')?.scrollWidth>q('dialog[open]')?.clientWidth+1)problems.push(k+' '+(n+1));
    for(const b of doc().querySelectorAll('button:not(.gf-moving),input')){
      const r=b.getBoundingClientRect();
      if(r.width&&(r.left< -2||r.right>w+2)){problems.push(k+' '+(n+1)+' '+(b.dataset.a||b.className));break}
@@ -91,7 +91,10 @@ run.onclick=async()=>{
  try{
   const loaded=new Promise(r=>box.addEventListener('load',r,{once:true}));reload();await loaded;
   if(Number(box.width)<=320){hit('book');hit('tab:prefs');hit('big');hit('close')}
-  check('Cover');hit('new');check('Opening','a0');hit('opening');
+  check('Cover');hit('audio');
+  expect(q(a('listen'))&&q('#vol-music').value==='60'&&q('#vol-effects').value==='75','Sound controls missing');
+  check('Cover');hit('mute');expect(q('#vol-music').disabled&&q('#vol-effects').disabled,'Mute failed');hit('mute');hit('close');
+  hit('new');check('Opening','a0');hit('audio');check('Opening','a0');expect(q(a('skip'))&&!q('#vol-music').disabled,'Music controls unavailable');hit('close');hit('opening');
   const prev=q(a('replay')).textContent;
   hit('book');hit('tab:prefs');hit('reduce');expect(q(a('replay')).textContent!==prev,'Film text did not update');hit('reduce');hit('close');hit('afterFilm');
   for(n=0;n<32;n++){

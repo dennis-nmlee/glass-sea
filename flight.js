@@ -16,7 +16,7 @@
     return paths.get(s);
   }
 
-  window.flight = function (canvas, scene, reduce = false, once = false) {
+  window.flight = function (canvas, scene, reduce = false, once = false, sound = null) {
     let c = canvas.getContext('2d', {alpha: false});
     if (!c) return () => {};
     const box = (x,y,w,h,v) => { c.fillStyle=v; c.fillRect(x,y,w,h); };
@@ -550,6 +550,12 @@
     const films = {wing:firstFlight,glare:glareScene,chain:chainScene,pond:pondScene};
     const paint = films[scene] || firstFlight;
     let raf=0,prev=-Infinity,elapsed=0,stopped=false;
+    // Use the animation clock so a skipped film cannot leave sounds behind.
+    const cues=({wing:[[1.44,'wing',.71],[3.6,'wing',.39]],
+     glare:[[1.22,'glass',.81],[2.79,'glass',.61]],
+     chain:[[.42,'cloth',.8],[2.34,'cloth',.55],[4.97,'cloth',.42],[6.65,'wing',.52]],
+     pond:[[.58,'wing',.42],[3.1,'water',.87],[5.2,'water',.73]]})[scene]||[];
+    let nextSound=0;
     function render(t) {
       const {width:w,height:h}=canvas;
       const m=max(w/930,h/600);
@@ -572,6 +578,10 @@
       if(dt>=1000/32) {
         if(Number.isFinite(dt))elapsed+=min(dt,120)*.001;
         prev=ms;render(elapsed);
+        while(nextSound<cues.length&&elapsed>=cues[nextSound][0]){
+          const [,name,level]=cues[nextSound++];
+          if(sound)sound(name,level,nextSound%2===0 ? .93 : 1);
+        }
         if(once&&elapsed>=10)return;
       }
       raf=requestAnimationFrame(frame);

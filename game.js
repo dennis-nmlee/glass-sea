@@ -35,20 +35,25 @@ let s=read(KEY,null);
 if(s!==null&&!valid(s)){s=null;damaged=true}
 const prefs=read(prefsKey,{})||{};
 const earned=a=>Array.isArray(a)?a.filter(i=>index(i,endings.length)):[];
-const pref={reduce:typeof prefs.reduce==='boolean'?prefs.reduce:matchMedia('(prefers-reduced-motion: reduce)').matches,big:prefs.big===true,ends:unique(earned(prefs.ends))};
+const audio=window.seaSound;
+const volume=(n,def)=>Number.isFinite(n)&&n>=0&&n<=100?n:def;
+const pref={music:volume(prefs.music,60),effects:volume(prefs.effects,75),muted:prefs.muted===true,reduce:typeof prefs.reduce==='boolean'?prefs.reduce:matchMedia('(prefers-reduced-motion: reduce)').matches,big:prefs.big===true,ends:unique(earned(prefs.ends))};
 function mergeEndings(){pref.ends=unique([...pref.ends,...earned(read(prefsKey,null)?.ends)])}
 function savePrefs(){mergeEndings();write(prefsKey,pref)}
-const saveNotice=()=>practice?'Practice game. Progress stays in this tab.':!persist?'Saving is blocked. Keep this tab open to keep playing.':damaged?'This browser’s saved game is damaged. Begin a new story to replace it.':'';
+const saveNotice=()=>practice?'Practice game. Progress stays in this tab.':!persist?'Saving is blocked. Keep this tab open to keep playing.':damaged?'We can’t open your saved game. Start a new story to replace it.':'';
 let current=null,cleanup=()=>{},page='home',replaying=false;
 const save=()=>write(KEY,s),apply=()=>{document.body.classList.toggle('big',pref.big);document.body.classList.toggle('reduce',pref.reduce)};
-apply();savePrefs();
+apply();savePrefs();audio?.set(pref.muted?0:pref.music,pref.muted?0:pref.effects);
 const asset=name=>window.artPath+name+'.webp';
 const num=n=>String(n).padStart(2,'0'), chapter=()=>Math.floor(s.n/4),people=i=>chapters[i][5]||[0,1,2,3];
 const name=i=>cast[i][0].split(' ')[0], done=()=>s?.wins.length||0, totals=()=>[s.forks.filter(v=>v===0).length,s.forks.filter(v=>v===1).length];
 const endIndex=i=>2*i+(totals().every((v,k)=>v>=plans[i][k+2])?1:0);
 const arrow='<svg viewBox="0 0 30 20" fill="none" aria-hidden="true"><path d="M0 10h27M18 1l9 9-9 9" stroke="currentColor" stroke-width="2.1"/></svg>';
 const mark='<svg class="symbol" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" fill="#e44626"/><g fill="#fff9ed">'+[0,90,180,270].map(a=>'<path d="M24 24 L15 7 Q36 10 24 24Z" transform="rotate('+a+' 24 24)"/>').join('')+'<circle cx="24" cy="24" r="2"/></g></svg>';
-const nav=(home=false)=>'<nav><div class="bar brand">'+mark+(home?'玻璃海':'CH '+num(chapter()+1)+' / 08')+'</div><button class="bar navbtn" data-a="book"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 2H21V22H5Z M9 2V22 M2 7H6 M2 12H6 M2 17H6 M12 7H18"/></svg>'+(home?'About':'Notebook')+'</button></nav>';
+const silent=()=>pref.muted||!(pref.music||pref.effects);
+const speaker=()=>'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 9h4l6-5v16l-6-5H3Z"/><path d="'+(silent()?'M17 9l5 6m-5 0 5-6':'M16 8q4 4 0 8M19 5q7 7 0 14')+'"/></svg><span>Sound</span>';
+const soundButton=()=>audio?'<button class="bar navbtn sound" aria-label="Sound settings" title="Sound settings" data-a="audio">'+speaker()+'</button>':'';
+const nav=(home=false)=>'<nav><div class="bar brand">'+mark+(home?'玻璃海':'CH '+num(chapter()+1)+' / 08')+'</div>'+soundButton()+'<button class="bar navbtn" data-a="book"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 2H21V22H5Z M9 2V22 M2 7H6 M2 12H6 M2 17H6 M12 7H18"/></svg>'+(home?'About':'Notebook')+'</button></nav>';
 const btn=(a,label,cl='primary')=>'<button class="'+cl+'" data-a="'+a+'">'+label+(cl==='primary'?arrow:'')+'</button>';
 const next=(a,text,extra='')=>'<div class="act">'+btn(a,text)+extra+'</div>';
 const para=t=>'<p class="copy">'+t+'</p>',small=t=>'<p class="small">'+t+'</p>';
@@ -58,24 +63,24 @@ const head=(a,t,m=false)=>'<div class="kicker">'+a+(m?pips():'')+'</div><h1>'+t+
 const face=(i)=>'<span class="face" aria-hidden="true"><span class="art" style="background-image:url('+asset(i<4?'faces':'cast')+');background-position:'+(i%2?99:1)+'% '+(i%4>=2?99:1)+'%"></span></span>';
 const talk=(i,q)=>'<div class="speak row">'+face(i)+'<div><b class="who">'+cast[i][0]+' · '+cast[i][1]+'</b>'+para('“'+q+'”')+'</div></div>';
 const files={
- a:['Tomatoes on the Kowloon rooftops','Amber dragonfly dipping on the skylight','Kit’s round camera filter','Blue awnings and red parasols on Pei Ho Street'],
- b:['Milk tea and a pineapple bun','Cloth rolls in Bo’s shop','The queue under a blue awning','White tape going onto the glass'],
- c:['The clock tower by the ferry pier','Crates at the cargo pier','The café under the white arcade','A red dragonfly on the stone rail'],
+ a:['Tomatoes on the Kowloon rooftops','An orange dragonfly touches a window in the roof','Kit’s round camera filter','Blue awnings and red parasols on Pei Ho Street'],
+ b:['Milk tea and a pineapple bun','Cloth rolls in Bo’s shop','People waiting under a blue awning','White tape going onto the glass'],
+ c:['The clock tower by the ferry pier','Crates at the cargo pier','The café under the white arches','A red dragonfly on the stone rail'],
  d:['The tram through Sheung Wan','The egg waffle stall next door','A visitor takes a picture','The row of blue awnings from above'],
- e:['Rain approaching Kowloon','The wet market under red lamps','A lost pinwheel in the drain','Fai’s drained swimming pool'],
- f:['Fai’s brother making pinwheels','An old photograph from before the pool closed','The steps beyond the arcade','The pond behind the wall'],
- g:['Rani bringing fabric across the harbour','Guests at the wedding fair pavilion','Folding a striped pinwheel','Crowds under the open awnings'],
+ e:['Rain approaching Kowloon','The wet market under red lamps','A lost pinwheel in the drain','Fai’s empty swimming pool'],
+ f:['Fai’s brother making pinwheels','An old photograph from before the pool closed','Steps past the arches','The pond behind the wall'],
+ g:['Rani bringing fabric across the harbour','Guests at the wedding fair','Folding a striped pinwheel','Crowds under the open awnings'],
  h:['Walkers collecting pinwheels','Parasols on the festival route','The gardens by the footbridge','Sunset at the pond'],
- i:['Kit finds yellow specks on the tissue','An amber dragonfly in a stack of prints','Bo laying white tape on an awning','An empty skin clinging to a reed'],
+ i:['Kit finds yellow specks on the tissue','An orange dragonfly in a stack of prints','Bo laying white tape on an awning','A dragonfly’s empty skin on a reed'],
  j:['The last checked cover beside bare awnings','Lunch under a street of checked covers','Walkers heading up through the gate','Fai teaches floating on mats in the dry pool'],
- k:['Both groups at Benny’s waffle stall','Two groups following separate streets','Fai refunding the fishmonger in the rain','Fai’s route map, key and old pool photograph'],
- l:['Bo sewing a checked cover','Rani and Sol at the route table','The queue outside the shuttered tap shop','Benny’s lunchtime photo of his regulars'],
- m:['The caretaker covering a skylight','The neighbour photographs the specks','Bo introduces Sam to the fruit seller','Kit records the queue'],
+ k:['Both groups at Benny’s waffle stall','Two groups following separate streets','Fai gives the fish seller her money back in the rain','Fai’s route map, key and old pool photograph'],
+ l:['Bo sewing a checked cover','Rani and Sol at the route table','People in line outside the closed tap shop','Benny’s lunchtime photo of his regulars'],
+ m:['The caretaker covering a skylight','The neighbour photographs the specks','Bo introduces Sam to the fruit seller','Kit films the people in line'],
  n:['Bo teaching Rani to sew','Sol waving to the ferry','Kit trying out the guide uniform','The second test outside the tap shop'],
- o:['The market’s new grid','The fishmonger volunteers','A checked shelter at the bus stop','The club’s old photograph of the entrance'],
+ o:['The market’s new grid','The fish seller offers to help','A checked shelter at the bus stop','The club’s old photograph of the entrance'],
  p:['Photo locations on Benny’s map','The swimmer with a lane flag','The birdwatcher by the steps','A wedding guest at the waffle table'],
  q:['Benny serves tea under the checked cover','A regular adjusts the parasol','White checks across the footbridge','A guide at the pinwheel poster'],
- r:['Dark panes above the arcade','The walking club at the steps','Blue awnings over an empty pavement','The glass footbridge before the tape']
+ r:['Dark glass above the arches','The walking club at the steps','Blue awnings over an empty pavement','The glass footbridge before the tape']
 };
 // Separate photographs for each stage. The album keeps the original scene.
 const shotsFor={
@@ -88,7 +93,7 @@ const shotsFor={
 };
 const photoPlace={
  a3:['Pei Ho Street','北河街'],b2:['Pei Ho Street','北河街'],c0:['Tsim Sha Tsui','尖沙咀'],c2:['Central','中環'],c3:['Central','中環'],r0:['Central','中環'],
- f1:['From Fai’s album','舊相簿'],o3:['Swimming club archive','舊相簿'],k3:['Fai’s map','街道圖'],
+ f1:['From Fai’s album','舊相簿'],o3:['Club photos','舊相簿'],k3:['Fai’s map','街道圖'],
  l3:['Benny’s lunch photo','午市'],r2:['After rehearsal','綵排後'],h0:['Hong Kong Island','香港島'],h1:['Kowloon','九龍'],f3:['The hillside pond','山上水池'],
  p0:['Benny’s photo map','相片地圖'],i1:['Photo comparison','相片'],n2:['Tsim Sha Tsui','尖沙咀'],n1:['Victoria Harbour','維多利亞港'],c1:['Tsim Sha Tsui','尖沙咀'],g0:['Victoria Harbour','維多利亞港'],o2:['Kowloon City','九龍城'],
  b1:['Pei Ho Street','北河街'],e3:['The old pool','舊泳池'],j3:['The old pool','舊泳池'],j2:['The hillside gate','山門']
@@ -107,12 +112,46 @@ function art(k,detail=false,place=null){
  return '<div class="visual'+(wide?' panorama':'')+'" data-scene="'+k+'"'+surround+'>'+picture(k)+'<button class="photo-open" aria-label="See full picture" data-a="zoom:'+k+'"></button><div class="location"><b>'+loc[1]+'</b><small>'+loc[0]+'</small></div>'+(detail?btn('detail','<b>+</b> '+(s.seen.includes(s.n)?'Read again':'Look closer'),'more row'):'')+'</div>';
 }
 const count=(n,word)=>n+' '+word+(n===1?'':'s');
-const targets='The market needs 9 extra covers. The uphill walk needs 9 guides. Two shorter walks need 6 of each.';
+const targets='For the market route, you need 9 extra covers. For the uphill route, you need 9 guides. To split the crowd, you need 6 of each.';
 function badges(up=-1){const t=totals();return '<div class="badges">'+[t[0]===1?'extra cover':'extra covers',t[1]===1?'Sunday guide':'Sunday guides'].map((x,i)=>'<span class="'+(i===up?'up':'')+'"><b>'+t[i]+'</b> '+x+'</span>').join('')+'</div>'}
-const tipKinds={strips:'lays the first strip',shade:'sets the first parasol',ferry:'loads the first crate',route:'finds two extra moves',film:'puts a clip in place',track:'logs each dip',polar:'works out the differences',loupe:'marks the wing details'};
+const tipKinds={strips:'lays the first strip',shade:'sets the first parasol',ferry:'loads the first crate',route:'finds two extra moves',film:'puts a clip in place',track:'counts the dips',polar:'shows how much the light drops',loupe:'marks the wing details'};
 function ally(type){return s.team.find(i=>cast[i].slice(3).includes(type))}
-function shut(){if(sheet.open)sheet.close()}
+let soundTimer;
+function soundPanel(){
+ if(!audio)return small('Sound is unavailable. You can still play.');
+ const slider=(id,label)=>'<div class="volume"><label for="vol-'+id+'">'+label+' <span id="pct-'+id+'">'+pref[id]+'%</span></label><input type="range" id="vol-'+id+'" data-volume="'+id+'" min="0" max="100" step="5" value="'+pref[id]+'" '+(pref.muted?'disabled':'')+'></div>';
+ return '<section class="mix"><div class="switch"><strong>Sound</strong>'+btn('mute',silent()?'Turn sound on':'Mute all','little')+'</div>'+slider('music','Music')+slider('effects','Sound effects')+
+ '<p id="playing" class="small" role="status"></p><div class="listen">'+(page==='home'?btn('listen','Play music','little'):page!=='end'?btn('skip','Next track','little'):'')+btn('sample','Test sound effects','little')+'</div></section>';
+}
+function showTrack(){
+ const note=el('playing');
+ if(!note||!audio||!sheet.open)return;
+ const x=audio.status();
+ const msg=silent()?'Sound is off.':x.state==='unavailable'?'This browser can’t play sound.':x.issue?'Some sound didn’t load. Check your connection and try again.':!pref.music?'Music is off.':x.loading?'Loading music…':x.title?'Now playing · '+x.title:page==='home'?'Music starts when you play.':page==='end'?'The music has finished.':'A short pause in the music.';
+ if(note.textContent!==msg)note.textContent=msg;
+ const sample=sheet.querySelector('[data-a="sample"]'),listen=sheet.querySelector('[data-a="listen"]');
+ if(sample){
+  sample.disabled=pref.muted||!pref.effects||!x.ready;
+  sample.textContent=!x.ready&&pref.effects&&!pref.muted&&x.state==='running'&&!x.issue?'Loading effects…':'Test sound effects';
+ }
+ sheet.querySelector('[data-a="mute"]').textContent=silent()?'Turn sound on':'Mute all';
+ const skip=sheet.querySelector('[data-a="skip"]');
+ if(skip)skip.disabled=pref.muted||!pref.music||!!x.loading;
+ if(listen){listen.disabled=pref.muted||!pref.music;listen.textContent=x.music||x.loading?'Stop music':'Play music'}
+}
+function applyLevels(){
+ savePrefs();audio.set(pref.muted?0:pref.music,pref.muted?0:pref.effects);
+ const sound=host.querySelector('[data-a="audio"]');
+ if(sound)sound.innerHTML=speaker();
+ showTrack();
+}
+function stopWatch(){
+ if(soundTimer)clearInterval(soundTimer);audio?.soften(false);
+}
+function shut(){if(sheet.open){stopWatch();sheet.close()}}
 function modal(title,body){
+ if(soundTimer)clearInterval(soundTimer);
+ audio?.soften(!body.includes('id="playing"'));
  sheet.setAttribute('aria-labelledby','sheet-title');
  sheet.innerHTML='<div class="sheethead"><h2 id="sheet-title">'+title+'</h2>'+btn('close','×','close')+'</div><div class="inside">'+body+'</div>';
  sheet.querySelector('.close').setAttribute('aria-label','Close');if(!sheet.open)sheet.showModal();else sheet.querySelector('.close').focus({preventScroll:true});sheet.scrollTop=0
@@ -122,29 +161,30 @@ function layout(visual,html,cl=''){
  host.innerHTML='<div class="wrap '+cl+'">'+nav()+visual+'<article class="panel">'+(!persist?small(saveNotice()):'')+html+'</article></div>';
 }
 function home(){
- page='home';
+ page='home';audio?.scene('home');
  host.innerHTML='<section class="poster">'+nav(true)+'<div class="cover"></div><div class="intro"><div class="kicker">Hong Kong &nbsp; 2034</div><h1>The Glass <i>Sea</i></h1>'+
- next(s?'resume':'new',s?(s.stage==='end'?'View your ending':'Continue · Chapter '+(chapter()+1)):'Begin the story',small(saveNotice()||(s?(s.stage==='end'?'Your route is saved on this device.':chapters[chapter()][0]+' · '+done()+' of 32 missions'):'A rooftop mystery &nbsp; / &nbsp; About an hour')))+'</div></section>';
+ next(s?'resume':'new',s?(s.stage==='end'?'View your ending':'Continue · Chapter '+(chapter()+1)):'Begin the story',small(saveNotice()||(s?(s.stage==='end'?'Your ending is saved here.':chapters[chapter()][0]+' · '+done()+' of 32 missions'):'A rooftop mystery &nbsp; / &nbsp; About an hour')))+'</div></section>';
 }
 const intro=()=>layout(art('a0'),head('Hong Kong · June 2034','Breakfast on the roof')+
- para('You’re Sam. You grow vegetables on six rooftops in Kowloon. The café downstairs pays you for the tomatoes in cash and egg sandwiches.')+
- para('You promised to help plan Sunday’s Pinwheel Walk, a fundraiser for swimming lessons. Today’s first job is breakfast. Then Kit calls from the next roof.')+talk(0,'Sam, did you put a pond up here? You’d better come and see this.')+
+ para('You’re Sam. You grow vegetables on six roofs in Kowloon. The café downstairs buys your tomatoes. They pay in cash and egg sandwiches.')+
+ para('Sunday’s Pinwheel Walk will raise money for children’s swimming lessons. Families will carry little paper wheels that spin in the wind. You promised to help plan the route.')+
+ para('You’re on your way to breakfast when your friend Kit calls from the next roof. She’s up there taking photos.')+talk(0,'Sam, did you put a pond up here? You’d better come and see this.')+
  next('opening','Cross to Kit’s roof'),'intro-scene');
 function film(i){
  const shot=shots[i];
  layout('<div class="visual"><canvas id="short" role="img" aria-label="'+shot[2]+'"></canvas></div>',head('Short film &nbsp; / &nbsp; '+num(i+1),shot[1])+para(shot[2])+
- (pref.reduce?small('Motion is reduced. Tap Play to see the animation.'):'')+next('afterFilm',i===0?'Meet your team':i===3?'Head back to town':'Continue',btn('replay',pref.reduce?'Play the film':'Watch again','alt')),'movie');
- cleanup=window.flight(el('short'),shot[0],pref.reduce);
+ (pref.reduce?small('The picture is still. Tap Play to watch it move.'):'')+next('afterFilm',i===0?'Meet your team':i===3?'Head back to town':'Continue',btn('replay',pref.reduce?'Play the film':'Watch again','alt')),'movie');
+ cleanup=window.flight(el('short'),shot[0],pref.reduce,false,audio?.cue);
 }
 function chapterPage(){
  let c=chapter(),[title,,,time,goal]=chapters[c],crew=people(c),same=crew.length===2;
  const kinds=jobs.slice(c*4,c*4+4).map(j=>j[1]);
  const rows=crew.map(i=>{
   const on=s.team.includes(i),helps=cast[i].slice(3).filter(k=>kinds.includes(k));
-  return '<button class="choice crew '+(on?'selected':'')+'" data-a="pick:'+i+'" aria-pressed="'+on+'">'+face(i)+'<span>'+cast[i][0]+'<span class="small">'+cast[i][1]+'</span><span class="match">'+(helps.map(k=>activities[k]).join(' · ')||'No puzzle bonus this chapter')+'</span></span><b class="check">'+(on?'✓':'+')+'</b></button>'
+  return '<button class="choice crew '+(on?'selected':'')+'" data-a="pick:'+i+'" aria-pressed="'+on+'">'+face(i)+'<span>'+cast[i][0]+'<span class="small">'+cast[i][1]+'</span><span class="match">'+(helps.map(k=>activities[k]).join(' · ')||'Can’t help with these puzzles')+'</span></span><b class="check">'+(on?'✓':'+')+'</b></button>'
  }).join('');
  layout(art(shotsFor.team[c]),head(time,title)+para(goal)+
- small(same?'Kit has a camera. Rani knows dragonflies. Tap both names to get their help with the puzzles.':'Everyone stays involved. Pick two people to help with puzzles this chapter. Their names show which tasks they can help with.')+
+ small(same?'Kit has a camera. Rani knows dragonflies. Tap both names to get their help with the puzzles.':'Pick two helpers for this chapter. The list shows which puzzles each person can help with. The others will still come along.')+
  '<div class="crew-list">'+rows+'</div><div class="act"><button class="primary" data-a="depart" '+(s.team.length!==2?'disabled':'')+'>'+(s.team.length===2?'Start chapter '+(c+1):'Choose '+(2-s.team.length)+' more')+arrow+'</button></div>','brief');
 }
 function mission(){
@@ -178,25 +218,25 @@ function result(){
 function fork(){
  let idx=Math.floor(s.n/2),[q,a,,b]=forks[idx];
  layout(art(shotsFor.decision[idx]),head('Your call · '+(idx+1)+' of 15',idx===0?'Sunday’s walk':idx===14?'Your last choice':'What will you do?')+
- (idx===0?para('Sol, who runs the walk, calls while you’re still on the roof. “You know these streets, Sam. Will you help me pick the last stretch? I can send people to guide the walkers or get some extra glass covered.”')+small('You get 15 choices. Each extra stop you cover frees up a roll of cloth for the last stretch. Each volunteer you recruit frees up a guide. The repairs in your missions are already in the plan.'): '')+
+ (idx===0?para('Sol calls. She’s in charge of Sunday’s walk. “Sam, you know these streets. Will you plan the last part of the walk? We need people to guide the families. We also need cloth to cover shiny glass.”')+small('You’ll make 15 choices before Sunday. Each one gives you one more cover or one more guide. Only these choices count towards your totals.'): '')+
  para(q)+badges()+small(targets)+
  '<div class="act">'+choose('decision:0',a,'Cover one more Sunday stop')+choose('decision:1',b,'One more Sunday guide')+'</div>');
 }
 function response(){
  let i=s.n>>1,a=s.forks[i],choice=forks[i];
- layout(art(shotsFor.outcome[i][a]),head(a?'Sunday guide recruited':'Sunday stop covered',choice[1+a*2])+badges(a)+para(choice[2+a*2])+next('move',s.n%4===3?'Compare notes':'Continue'));
+ layout(art(shotsFor.outcome[i][a]),head(a?'You found a guide':'You covered a stop',choice[1+a*2])+badges(a)+para(choice[2+a*2])+next('move',s.n%4===3?'Compare notes':'Continue'));
 }
 function review(){
  const [q,a]=reviews[chapter()];
- layout(art(shotsFor.review[chapter()]),head('Chapter '+(chapter()+1)+' · Compare notes',q)+small('Pick the explanation that fits what you saw. You can try again.')+
+ layout(art(shotsFor.review[chapter()]),head('Chapter '+(chapter()+1)+' · Compare notes',q)+small('Which answer fits what you saw? You can try again.')+
  '<div class="act">'+a.map((t,i)=>choose('answer:'+i,t)).join('')+'</div><div role="status" id="reason"></div>');
 }
 function reviewDone(){
  let c=chapter();
- layout(art(shotsFor.recap[c]),head('Chapter '+(c+1)+' complete',chapters[c][0])+para(reviews[c][3])+'<aside class="scrap"><b>In the field</b>'+notes[c]+'</aside>'+badges()+next('continue',c===7?'Choose the route':(c===3||c===5?'Watch the film':'Next chapter'),c===3?btn('model','Try the awning experiment','alt'):''));
+ layout(art(shotsFor.recap[c]),head('Chapter '+(c+1)+' complete',chapters[c][0])+para(reviews[c][3])+'<aside class="scrap"><b>In real life</b>'+notes[c]+'</aside>'+badges()+next('continue',c===7?'Choose the route':(c===3||c===5?'Watch the film':'Next chapter'),c===3?btn('model','Try the awning experiment','alt'):''));
 }
 function plan(){
- layout(art('l1'),head('Pinwheel Sunday','Choose the last stretch')+badges()+small('You can try any route. If you’re short of help, you’ll see what went wrong. Try another route afterwards.')+
+ layout(art('l1'),head('Pinwheel Sunday','Where should the walk end?')+badges()+small('Pick a route to see how Sunday goes. You can come back and try the others.')+
  '<div class="card-list">'+plans.map(([title,desc,x,y],i)=>choose('plan:'+i,title,desc+' '+[x?x+' extra covers':'',y?y+' guides':''].filter(Boolean).join(' + ')+'. '+(endIndex(i)%2?'Ready.':'Short of help.'))).join('')+'</div>','plan');
 }
 const summary=()=>done()+' missions · '+s.wins.filter(v=>v==='you').length+' solved by you · '+count(s.seen.length,'street detail')+' discovered';
@@ -215,12 +255,13 @@ function final(){
 }
 function past(){
  mergeEndings();
- modal('Endings',small('Each of the three routes has two outcomes. Your choices on the street decide how much help you have.')+
+ modal('Endings',small('Each route has two endings. Which one you get depends on how many covers and guides you found.')+
  '<div class="gallery">'+endings.map(([name,k],i)=>pref.ends.includes(i)?btn('memory:'+i,'<span class="photo">'+picture(k)+'</span>'+name,'print'):'<button class="locked" disabled>Ending '+(i+1)+'<br>'+plans[i>>1][0]+'</button>').join('')+'</div>'+(page==='end'?btn('chooseAgain','Try a different route')+btn('restart','Start a new story','alt'):btn('tab:album','Back to album','little')));
 }
 const filmNow=()=>s.n===0?0:s.n===1?1:s.n===15?2:3;
 function paint(){
  shut();cleanup();cleanup=()=>{};current?.destroy();current=null;replaying=false;page=s.stage;
+ audio?.scene(page,s.n,page==='end'?endIndex(s.plan):-1);
  const views={intro,film:()=>film(filmNow()),team:chapterPage,mission,play:board,result,fork,response,review,reviewDone,plan,end:final};
  views[page]();resetFocus();
 }
@@ -232,18 +273,18 @@ function move(){
  if(s.n%4===3)go('review');else{s.n++;go('mission')}
 }
 function storyNext(){if(s.n===31)go('plan');else{s.n++;teamScreen()}}
-function askRestart(){modal('Begin again?',para('This replaces your current journey. Endings you’ve seen will stay in your collection.')+btn('new','Begin again')+btn('close','Keep playing','alt'))}
+function askRestart(){modal('Begin again?',para('You’ll lose your progress in this story. You’ll keep the endings you’ve seen.')+btn('new','Begin again')+btn('close','Keep playing','alt'))}
 const tabs=()=>page==='home'?[['guide','About'],['prefs','Settings']]:[['notes','Story'],['people','Team'],['album','Album'],['prefs','Settings']];
 function book(which){
  let title=page==='home'?'The Glass Sea':'Notebook';
  let html='<div class="tabs">'+tabs().map(([k,t])=>btn('tab:'+k,t,which===k?'on':'off')).join('')+'</div>';
  if(which==='guide'){
-   html+=para('Hong Kong, 2034. Your neighbour has found something odd on the roof. Put down the tomatoes, pick up a camera and follow a dragonfly across town.')+small('Eight chapters · 32 field missions · Six endings')+small('Play with taps or clicks. There’s no timer. Choose two partners for each chapter and use Hint or Let crew solve at any time.')+
+   html+=para('Hong Kong, 2034. Your neighbour has found something odd on the roof. Put down the tomatoes, pick up a camera and follow a dragonfly across town.')+small('8 chapters · 32 missions · 6 endings')+small('Tap or click to play. Take your time. Pick two helpers for each chapter. Stuck on a puzzle? Tap Hint or Let crew solve.')+
    small(saveNotice()||'The game saves each scene on this device. An unfinished puzzle restarts when you reload.')+
-   '<h3>About the story</h3>'+small('The characters, Pinwheel Walk and specific events are fictional. The insect behaviour is based on real research. The notebook explains the science as you go.')+sources();
+   '<h3>About the story</h3>'+small('We made up the people and the Pinwheel Walk. The dragonflies are based on real studies. Open your notebook to find out more.')+sources();
  }
  if(which==='notes'){
-  html+=headlines()+badges()+small('Sunday’s Pinwheel Walk pays for children’s swimming lessons. You plan the last stretch in Kowloon. '+targets)+small(s.forks.length+' of 15 choices made. The last is after mission 30. Only extra covers and guides count here.')+
+  html+=headlines()+badges()+small('Sunday’s walk pays for children’s swimming lessons. You choose how the walk ends. '+targets)+small(s.forks.length+' of 15 choices made. You make your last choice after mission 30.')+
   (page==='play'?btn('briefing','Read this task again','little'):'')+
   '<div class="card-list">'+Array.from({length:chapter()+1},(_,i)=>btn('chapter:'+i,'<b>'+num(i+1)+'</b><span>'+chapters[i][0]+'</span>'+arrow,'tile')).reverse().join('')+'</div>'+
   (s.n>=15&&done()>15?btn('model','Try the awning experiment','little'):'')+sources();
@@ -260,13 +301,14 @@ function book(which){
   if(!countVisible)html+=small('Pictures appear here as you visit each place.');
  }
  if(which==='prefs'){
-  html+='<div class="switch">Larger text'+btn('big',pref.big?'On':'Off','little')+'</div><div class="switch">Reduce motion'+btn('reduce',pref.reduce?'On':'Off','little')+'</div>'+
-  small(saveNotice()||'This browser saves your progress between scenes. Reloading or returning to the title restarts any unfinished puzzle.')+
+  html+=soundPanel()+'<div class="switch">Larger text'+btn('big',pref.big?'On':'Off','little')+'</div><div class="switch">Reduce motion'+btn('reduce',pref.reduce?'On':'Off','little')+'</div>'+
+  small(saveNotice()||'Your game saves after each scene. If you reload or go back to the title, you’ll start the current puzzle again.')+
   (page==='home'?'':btn('home','Return to title','little'))+(s?btn('restart','Start a new story','alt'):'');
  }
  modal(title,html);
+ if(which==='prefs'&&audio){showTrack();soundTimer=setInterval(showTrack,500)}
 }
-function sources(){return '<div class="links"><b>Field references</b><a target="_blank" rel="noopener" href="https://pubmed.ncbi.nlm.nih.gov/19699746/">How insects detect reflected light ↗</a><a target="_blank" rel="noopener" href="https://pubmed.ncbi.nlm.nih.gov/20455911/">Testing white grids on panels ↗</a><a target="_blank" rel="noopener" href="https://www.afcd.gov.hk/english/conservation/hkbiodiversity/speciesgroup/speciesgroup_dragonflies.html">Dragonflies of Hong Kong ↗</a></div>'}
+function sources(){return '<div class="links"><b>Read more</b><a target="_blank" rel="noopener" href="https://pubmed.ncbi.nlm.nih.gov/19699746/">How insects see reflected light ↗</a><a target="_blank" rel="noopener" href="https://pubmed.ncbi.nlm.nih.gov/20455911/">How white lines help insects ↗</a><a target="_blank" rel="noopener" href="https://www.afcd.gov.hk/english/conservation/hkbiodiversity/speciesgroup/speciesgroup_dragonflies.html">Dragonflies of Hong Kong ↗</a></div>'}
 function headlines(){let c=chapter();return '<h3>'+chapters[c][0]+'</h3>'+small(chapters[c][4])+small(count(done(),'mission')+' finished · '+s.wins.filter(w=>w==='you').length+' solved by you')}
 function chapterNotes(i){
  let n=Math.min(done(),4*i+4);
@@ -287,20 +329,37 @@ function model(n=5,grid=false){
  (grid&&open?'<path d="M0 65H230M20 49l16 35M60 49l18 35M100 49l18 35M140 49l18 35M180 49l18 35M216 49l23 35" stroke="white" stroke-width="5"/>':'')+
  Array.from({length:n},(_,i)=>'<g transform="translate('+(i*28+18)+' '+(111+i%2*10)+')"><circle r="7" fill="#643e38"/><path d="M-5 19V40M5 19V40" stroke="#1c3541" stroke-width="6"/><path d="M0 9V29" stroke="'+['#e84d2e','#f9f2cf','#008588'][i%3]+'" stroke-width="17"/></g>').join('')+
  '<path d="'+(shine?'M335 70 Q285 4 140 59':'M335 70 Q296 0 100 16')+'" stroke="#d44229" stroke-dasharray="4 5" stroke-width="2" fill="none"/><g transform="translate('+(shine?'140 59':'100 16')+')"><path d="M0 0L15 -14L-3 -4L-15 -12L-5 0L-15 12L-3 4L15 14Z" fill="white" stroke="#457989"/><path d="M-10 0H16" stroke="#d33b19" stroke-width="4"/></g></svg>';
- modal('Try the awning',small('A model of Bo’s shop. Add people, then change the fabric. See where the dragonfly goes in this example.')+svg+'<div class="turn">'+btn('model:'+Math.max(0,n-1)+','+(+grid),'− One','little')+'<b>'+n+' waiting</b>'+btn('model:'+Math.min(9,n+1)+','+(+grid),'+ One','little')+'</div>'+btn('model:'+n+','+(+!grid),grid?'Remove the stripes':'Add white stripes','little')+small(!open?'Fewer than six people. The awning stays shut.':shine?'The cloth rolls out. Its reflection draws a dragonfly.':'The awning is open. The white stripes break up the reflection.'))
+ modal('Try the awning',small('Try it at Bo’s shop. Add people to the line. Then add white stripes to the cloth. Watch the dragonfly.')+svg+'<div class="turn">'+btn('model:'+Math.max(0,n-1)+','+(+grid),'− One','little')+'<b>'+n+' waiting</b>'+btn('model:'+Math.min(9,n+1)+','+(+grid),'+ One','little')+'</div>'+btn('model:'+n+','+(+!grid),grid?'Remove the stripes':'Add white stripes','little')+small(!open?'Fewer than six people. The awning stays shut.':shine?'The cloth rolls out. Its reflection draws a dragonfly.':'The awning is open. The white stripes break up the reflection.'))
 }
 function action(e){
  const target=e.target.closest('button[data-a]');if(!target||target.disabled)return;
  if(page==='play'&&s.stage==='result'){paint();return}
  const [a,v]=target.dataset.a.split(':'),i=Number(v);
+ if(e.isTrusted&&audio){
+   audio.unlock();
+   if(['book','tab','chapter','briefing','album','detail','endings','memory'].includes(a))audio.cue('paper',.62);
+   if(a==='zoom')audio.cue('shutter',.78);
+   if(a==='pick'||a==='hint'||a==='retry')audio.cue('tap',.65);
+   if(a==='decision')audio.cue(i===0?'cloth':'fold',.75);
+   if(a==='answer')audio.cue(i===reviews[chapter()][2]?'fold':'tap',.64);
+   if(a==='model'&&v)audio.cue(+v.split(',')[0]>=6?'cloth':'step',.42);
+ }
  switch(a){
+ case 'audio':book('prefs');break;
+ case 'listen':if(audio.status().music||audio.status().loading)audio.scene('home');else audio.preview();showTrack();break;
+ case 'skip':audio.nextPiece();showTrack();break;
+ case 'sample':audio.cue('shutter');break;
+ case 'mute':{
+   pref.muted=!silent();
+   if(!pref.music&&!pref.effects){pref.music=60;pref.effects=75}
+   applyLevels();book('prefs');sheet.querySelector('[data-a="mute"]').focus({preventScroll:true});break}
  case 'home':shut();cleanup();cleanup=()=>{};current?.destroy();current=null;home();resetFocus();break;
  case 'resume':paint();break;
  case 'new':damaged=false;s=fresh();go('intro');break;
  case 'restart':askRestart();break;
  case 'opening':go('film');break;
  case 'afterFilm':if(s.n===0)teamScreen();else if(s.n===1)go('fork');else storyNext();break;
- case 'replay':cleanup();cleanup=window.flight(el('short'),shots[filmNow()][0],false,pref.reduce);break;
+ case 'replay':cleanup();cleanup=window.flight(el('short'),shots[filmNow()][0],false,pref.reduce,audio?.cue);break;
  case 'pick':{
    if(s.team.includes(i))s.team=s.team.filter(k=>k!==i);else{if(s.team.length===2)s.team.shift();s.team.push(i)}
    save();chapterPage();host.querySelector('[data-a="pick:'+i+'"]').focus({preventScroll:true});break}
@@ -310,7 +369,7 @@ function action(e){
    modal(title,para(setup)+talk(who,line)+btn('close','Back to the puzzle','little'));break}
  case 'play':case 'retry':go('play');break;
  case 'hint':current?.hint();break;
- case 'help':modal('Hand it over?',para('Your team will finish this puzzle. You keep the same story choices and endings.')+btn('solve','Let the crew finish')+btn('close','Keep trying','alt'));break;
+ case 'help':modal('Want help?',para('Your team can finish this puzzle. You’ll still get to make all the choices.')+btn('solve','Let the crew finish')+btn('close','Keep trying','alt'));break;
  case 'solve':shut();if(current){replaying=true;current.solve()}break;
  case 'afterResult':if(s.n===1)go('film');else if(s.n%2===1&&s.n<31)go('fork');else move();break;
  case 'decision':s.forks[s.n>>1]=i;go('response');break;
@@ -335,6 +394,39 @@ function action(e){
  }
 }
 host.addEventListener('click',action);sheet.addEventListener('click',action);
+if(audio){
+ sheet.addEventListener('close',()=>{if(!sheet.open)stopWatch()});
+ sheet.addEventListener('input',e=>{
+  const id=e.target.dataset.volume;
+  if(id!=='music'&&id!=='effects')return;
+  if(e.isTrusted)audio.unlock();
+  pref[id]=+e.target.value;el('pct-'+id).textContent=pref[id]+'%';
+  applyLevels();
+ });
+ host.addEventListener('click',e=>{
+  if(!e.isTrusted||page!=='play'||s.stage!=='play'||replaying)return;
+  const key=e.target.closest('button[data-gf],button[data-gs]');
+  if(!key||key.disabled||key.getAttribute('aria-disabled')==='true')return;
+  audio.unlock();
+  const kind=jobs[s.n][1],id=key.dataset.gf??key.dataset.gs;
+  let fx='';
+  switch(kind){
+   case 'route':fx=id==='undo'?'tap':'step';break;
+   case 'shade':fx='cloth';break;
+   case 'ferry':fx=id[0]==='r'?'lift':id[0]==='c'?'tap':'';break;
+   case 'track':fx=id==='play'&&key.textContent!=='Pause'?'wing':id==='mark'?'shutter':'tap';break;
+   case 'film':fx=id==='check'?'shutter':'glass';break;
+   case 'loupe':fx=id[0]==='z'?'dial':id==='confirm'?'shutter':'paper';break;
+   case 'polar':fx=id==='start'||id==='end'?'dial':'glass';break;
+  }
+  if(fx)audio.cue(fx,.84,key.getAttribute('aria-pressed')==='true' ? .95 : 1);
+ },true);
+ host.addEventListener('input',e=>{
+  if(e.isTrusted&&page==='play'&&e.target.type==='range'){
+   audio.unlock();audio.cue('dial',.33,.84+.28*e.target.value/e.target.max);
+  }
+ });
+}
 sheet.addEventListener('cancel',e=>{
  const back=sheet.querySelector('.inside > [data-a="tab:album"]');
  if(back){e.preventDefault();book('album')}

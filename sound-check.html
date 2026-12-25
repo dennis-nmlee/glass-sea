@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Glass Sea · Sound check</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:clamp(16px,4vw,38px);max-width:760px;font:17px/1.5 system-ui;color:#0a3043;background:#faf9f2}a{color:#006c72}h1{font:46px/1.05 Georgia;margin:24px 0 8px}button{border:none;min-height:48px;background:#bc3318;color:white;font:inherit;font-weight:bold;padding:10px 20px;cursor:pointer}
+header,li{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap}progress{width:100%;accent-color:#006c72}ol{list-style:none;padding:0}li{font-size:16px;border-bottom:1px solid #abcacb;padding:9px 0}li b{color:#006c72}li.error b{color:#ac301c}#status{display:block;min-height:48px;font-weight:600;margin-top:14px}
+</style></head><body>
+<header><a href="./">The Glass Sea · 玻璃海</a><a href="device-check.html">Check the game</a></header>
+<h1>Sound check</h1>
+<p>Listen to a short part of each piece of music and each sound effect. The check measures the sound your browser sends to its speakers. It can’t tell if your speakers are muted.</p>
+<p>Keep this tab open for about a minute. This test won’t change your game or settings.</p>
+<button id="start">Check sound</button>
+<output id="status">12 pieces of music · 17 short sounds · 4 background sounds</output>
+<progress value="0" max="33" aria-label="Sounds checked"></progress>
+<ol></ol>
+<script src="sound.js?v=10"></script>
+<script>
+const get=id=>document.querySelector(id),start=get('#start'),msg=get('#status'),progress=get('progress'),list=get('ol'),sc=window.seaSound;
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const names=['Camera shutter','Page turn','Camera dial','Tap on glass','Ripple','Tram bell','Awning','Footstep','Button','Wings','Set a crate down','Lift a crate','Stick tape down','Peel tape off','Fold paper','Teacup','Drip','Birds','Café','Pier','Rain'];
+let running=false,checking=false;
+const silence=()=>{sc.set(0,0);sc.scene('home')};
+function stop(text){running=false;silence();msg.textContent=text;start.textContent='Check again'}
+document.addEventListener('visibilitychange',()=>{if(running&&document.hidden)stop('Paused when you left the tab. Run the check again here.')});
+async function until(fn,ms=15000){
+ const end=performance.now()+ms;
+ do{
+  if(!running)return false;
+  if(fn(sc.status()))return true;
+  await wait(25);
+ }while(performance.now()<end);
+ return false;
+}
+async function run(){
+ running=true;start.textContent='Stop';list.replaceChildren();progress.value=0;
+ let music=0,effects=0,peak=0;
+ const result=(name,pass)=>{
+  const li=document.createElement('li'),status=document.createElement('b');
+  if(!pass)li.className='error';
+  status.textContent=pass?'Sound detected':'Check failed';li.append(name,status);list.prepend(li);progress.value++;
+ };
+ const measure=async(ms,threshold)=>{
+  let loudest=0;
+  const heard=await until(x=>{loudest=Math.max(loudest,x.peak);return loudest>threshold},ms);
+  peak=Math.max(peak,loudest);return heard;
+ };
+ sc.set(40,0);sc.unlock();
+ msg.textContent='Starting sound…';
+ if(!await until(x=>x.state==='running',3500)){if(running)stop('Sound could not start. Try again with sound enabled.');return}
+ for(let i=0;i<10&&running;i++){
+  const key=i<8?sc.library.themes[i]:i===8?'home':'sun';
+  if(i<8)sc.scene('team',4*i);else sc.scene('end',31,i-8);
+  const track=async song=>{
+   const title=sc.library.names[song];
+   msg.textContent='Playing · '+title;
+   const loaded=await until(x=>x.music===song||x.issue);
+   if(!running)return;
+   if(loaded&&sc.status().music===song)await wait(1820);
+   if(!running)return;
+   const pass=loaded&&sc.status().music===song&&await measure(4000,.0005);
+   if(!running)return;
+   result(title,pass);if(pass)music++;
+  };
+  await track(key);
+  if(running&&(i===0||i===3)){sc.nextPiece();await track(i?'focus':'wind')}
+ }
+ if(!running)return;
+ silence();await wait(170);
+ if(!running)return;
+ const muted=sc.status().peak<.00001;
+ sc.set(0,60);msg.textContent='Loading sound effects…';
+ if(!await until(x=>x.ready)){if(running)stop('Sound effects could not load. Check your connection.');return}
+ for(const [i,k] of Object.keys(sc.library.excerpts).entries()){
+  if(!running)return;
+  msg.textContent='Playing · '+names[i];
+  const count=sc.status().played,t=performance.now();
+  sc.cue(k);
+  const pass=sc.status().played===count+1&&await measure(1700,.0002);
+  if(!running)return;
+  result(names[i],pass);if(pass)effects++;
+  await wait(Math.max(0,Math.min(1350,sc.library.excerpts[k][1]*1000+80)-(performance.now()-t)));
+  if(!running)return;
+  sc.set(0,0);await wait(125);if(running)sc.set(0,60);
+ }
+ if(running)stop(music+'/12 pieces of music · '+effects+'/21 effects · '+(muted?'Mute passed':'Check mute')+' · '+(peak>0&&peak<1?'No clipping detected in the samples':'Check volume'));
+}
+start.onclick=async()=>{
+ if(running){stop('Check stopped.');return}
+ if(checking)return;
+ checking=true;
+ try{await run()}catch{stop('The test stopped. Try again.')}finally{checking=false}
+};
+</script></body></html>

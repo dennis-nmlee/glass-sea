@@ -68,10 +68,10 @@
     const order = [...indices].sort((a,b)=>drop(b)-drop(a)).slice(0,howMany);
     let reached=false,chosen=[],assisted=boost,firstHint=true;
     const instructions = [
-      'Turn the filter from 0° to 90°. Which reading drops the most? Tap its letter.',
-      'Turn the filter to 90°. Tap both letters where the reading drops by at least 40 points.',
-      'Turn the filter to 90°. Tap the biggest drop in light, then the second biggest.',
-      'Compare 0° and 90°. Tap the three biggest drops, largest first.'
+      'Turn the filter to 90°. Which number drops the most? Tap its letter.',
+      'Turn the filter to 90°. Tap the two letters where the number drops by 40 or more.',
+      'Turn the filter to 90°. Tap the letters for the two biggest drops. Pick the biggest first.',
+      'Turn the filter to 90°. Tap the letters for the three biggest drops. Pick the biggest first.'
     ][level];
     const {q,control,say,finish,bind} = lens(root,win,'polar',instructions,
       svg(340,120,'<defs><linearGradient id="gs-sky" x2="0" y2="1"><stop stop-color="#65b5cb"/><stop offset="1" stop-color="#fffbd6"/></linearGradient></defs>'+
@@ -79,7 +79,7 @@
       range('Filter angle',90,button('start','0°'),button('end','90°'))+
       '<div class="gs-angle"><i></i><span>0°</span></div>'+
       '<div class="gs-stack">'+indices.map(i=>button(i,'<b>'+letter(i)+'</b><span></span><small></small>','gs-patch')).join('')+'</div>',
-      'A strong horizontal reflection gets much dimmer at 90°.');
+      'Tap 90° or drag the slider to the right. Watch the numbers change.');
     const dial=q('input');
     function refresh() {
       const angle=Number(dial.value);
@@ -88,7 +88,7 @@
       q('.gs-angle span').textContent=angle+'°';
       if(angle===90&&!reached){
         reached=true;
-        say(howMany===1?'The numbers below show the light at 0° and 90°.':'Compare the two readings under each letter.');
+        say(howMany===1?'Each letter shows the light at 0° and at 90°.':'Compare the numbers on each side of the arrow.');
       }
       for(const i of indices){
         const [h,v]=samples[i], reading=Math.round(h*fraction+v*(1-fraction));
@@ -99,7 +99,7 @@
         b.querySelector('b').textContent=place>=0?(level<2?'✓':(place+1)+'. ')+letter(i):letter(i);
         b.querySelector('span').textContent=h+'→'+(reached?v:'?');
         b.querySelector('small').textContent=assisted&&reached?(drop(i)>0?'↓ '+drop(i):'↑ '+(-drop(i))):'';
-        b.setAttribute('aria-label',letter(i)+', zero degrees '+h+(reached?', ninety degrees '+v:''));
+        b.setAttribute('aria-label',letter(i)+', at zero degrees, '+h+(reached?', at ninety degrees, '+v:''));
       }
     }
     function keepMatches(){
@@ -108,19 +108,19 @@
       if(mismatch>=0)chosen.length=mismatch;
     }
     function select(i) {
-      if(!reached){say('Use the slider or tap 90° first.');return;}
+      if(!reached){say('Tap 90° first or drag the slider all the way to the right.');return;}
       if(chosen.includes(i)) {
         chosen=chosen.filter(x=>x!==i);
-        say('You can change your picks by tapping them again.');refresh();return;
+        say('Tap a letter again to undo your choice.');refresh();return;
       }
       chosen.push(i); refresh();
-      if(chosen.length<howMany){say('Picked '+chosen.map(letter).join(', ')+'. Tap again to undo.');return;}
+      if(chosen.length<howMany){say('You picked '+chosen.map(letter).join(', ')+'. Tap the same letter to undo.');return;}
       if(chosen.every((x,j)=>level===1?order.includes(x):order[j]===x)){finish();return;}
       const bad=chosen.find((x,j)=>level===1?!order.includes(x):order[j]!==x);
       const result=drop(bad)>0?'dropped by '+drop(bad):'rose by '+(-drop(bad));
       keepMatches();
       say(letter(bad)+' '+result+'. '+(chosen.length?'Kept '+chosen.map(letter).join(', ')+'. ':'')+
-        (level===1?'Look for a drop of at least 40.':chosen.length?'Choose the next biggest drop.':'Try the biggest drop first.'),true);
+        (level===1?'Find a drop of 40 or more.':chosen.length?'Tap the next biggest drop.':'Try the biggest drop first.'),true);
       assisted=true;
       refresh();
     }
@@ -133,7 +133,7 @@
       assisted=true;dial.value=90;keepMatches();refresh();
       if(firstHint&&!chosen.length){
         firstHint=false;
-        say('Compare the arrows below each letter. ↓ shows how much the light fell. Tap Hint again for a letter.');
+        say('Look for ↓. The number beside it shows the drop. Tap Hint again for a letter.');
         return;
       }
       const next=order.find(i=>!chosen.includes(i));
@@ -175,12 +175,12 @@
     const code=indices.map(i=>events.filter(x=>x[0]===i).map(x=>x[1]?'R':'L').join(''));
     const answer=code.findIndex(s=>[s.length===2,s==='LR',s==='LLL'||s==='RRR',s==='RLR'][level]);
     const {q,control,say,finish,bind}=lens(root,win,'track',
-      'Which dragonfly '+prompt+'? Play the clip or drag the slider. Tap a letter to follow one.',
+      'Which dragonfly '+prompt+'? Tap Play or drag the slider. Tap a letter to follow one.',
       svg(340,185,harbour(level)+'<g data-splash="rings"></g>'+indices.map(i=>'<g data-fly="'+i+'"></g>').join(''))+
       range('Video position',1000,button('play','Play'),'<span class="gs-clock"></span>')+
       '<div class="gs-stack">'+indices.map(i=>button(i,'<b>'+letter(i)+'</b><small></small>','gs-shot','style="--flight:'+flightInk[i]+'"')).join('')+'</div>'+
       button('mark','Choose a letter','gs-confirm','disabled'),
-      boost?'Kit marks each dip. L means left and R means right.':'Kit marks each dip. Replay as often as you like.');
+      boost?'Kit marks each dip. L means left. R means right.':'A letter lights up when that dragonfly dips. You can replay the clip.');
     let t=0, playing=false, last=0, request, selected=-1, assisted=boost, watched=0;
     const scrub=q('input');
     const flies=indices.map(i=>{
@@ -250,21 +250,21 @@
       control('mark').textContent=selected<0?'Choose a letter':'Pick '+letter(selected);
       if(selected>=0)control('mark').scrollIntoView?.({block:'nearest'});
       draw();
-      say(selected<0?'Watch all the flights.':'Tap '+letter(selected)+' again to see all the flights.');
+      say(selected<0?'You can see them all now.':'Tap '+letter(selected)+' again to see them all.');
     });
     control('mark').onclick=()=>{
       if(selected<0)return;
-      if(watched<events.length){say('Watch all the dips first. Press Play or drag the slider to the end, then pick a letter.');return;}
+      if(watched<events.length){say('Watch all the dips first. Tap Play or drag the slider to the end.');return;}
       pause();
       if(selected===answer){finish();return;}
       assisted=true;
-      say(letter(selected)+' dipped '+code[selected].split('').map(s=>s==='L'?'left':'right').join(', ')+'. Try a different flight.',true);
+      say(letter(selected)+' dipped '+code[selected].split('').map(s=>s==='L'?'left':'right').join(', ')+'. Try another letter.',true);
       draw();
     };
     draw();
     return bind(()=>{
       assisted=true; draw();
-      say('Watch the letters below. L means a dip on the left. R means a dip on the right. Drag to the end or press End on the slider for the full list.');
+      say('L means left. R means right. Drag the slider to the end or press the End key to see all the dips.');
     },pause);
   };
 
@@ -298,9 +298,9 @@
     function place(i,j){[order[i],order[j]]=[order[j],order[i]];}
     if(boost){place(1,order.indexOf(1));locked=2;}
     const {control,say,finish,bind}=lens(root,win,'film',
-      'Tap two clips to swap them. Each red ring must start where the previous dragonfly stopped.',
+      'Each clip starts at a red ring. The next ring must be where the dragonfly stops. Tap two clips to swap them.',
       '<div class="gs-reel">'+indices.map(i=>button(i,'','gs-clip')).join('')+'</div>'+
-      button('check','Check order','gs-confirm'), 'Read across, then down. The first '+(boost?'two clips are':'clip is')+' in place.');
+      button('check','Check order','gs-confirm'), 'Read each row from left to right. The first '+(boost?'two clips are':'clip is')+' in place.');
     function redraw(){
       for(const i of indices){
         const clip=order[i], b=control(i);
@@ -316,16 +316,16 @@
       while(locked<n&&order[locked]===locked)locked++;
       redraw();
       if(locked===n){finish();return;}
-      say('Clip '+(locked+1)+' needs a red ring at the '+sites[route[locked]][2]+'. Keep the clips with ticks.',true);
+      say('Clip '+(locked+1)+' needs a red ring at the '+sites[route[locked]][2]+'. Ticks show which clips are in place.',true);
     }
     indices.forEach(i=>control(i).onclick=()=>{
       if(i<locked)return;
       if(pick<0){
         pick=i;
-        say('Tap another clip to swap with '+(i+1)+'.');
+        say('Tap another clip to swap it with clip '+(i+1)+'.');
       }else{
         place(i,pick);
-        say(i===pick?'Pick any two clips to swap.':'Check the order when the path looks right.');
+        say(i===pick?'Pick any two clips to swap.':'Tap Check order when the clips line up.');
         pick=-1;
       }
       redraw();
@@ -337,9 +337,9 @@
       redraw();
       let next=locked;
       while(next<n&&order[next]===next)next++;
-      if(next===n){say('All the clips line up. Tap Check order.');return;}
+      if(next===n){say('The clips line up. Tap Check order.');return;}
       const id=order.indexOf(next);
-      say('Swap clip '+(id+1)+' with '+(next+1)+'. Its ring is at the '+sites[route[next]][2]+'.');
+      say('Swap clip '+(id+1)+' with '+(next+1)+'. Look for the red ring at the '+sites[route[next]][2]+'.');
     });
   };
 
@@ -387,25 +387,25 @@
   }
   function describe(code){
     const [pattern,tear,bar,tip]=code;
-    return ['','one spot','two spots','three spots in a V','four spots','two high spots and one lower on the right'][pattern]+', '+
-      ['smooth edge','nick on left','nick on right','two nicks'][tear]+', '+(bar===1?'short':'long')+' orange bar, '+(tip?'dot':'no dot')+' at tip';
+    return ['','one spot','two spots','three spots in a V','four spots','two spots at the top and one at the lower right'][pattern]+', '+
+      ['a smooth edge','a small cut on the left','a small cut on the right','two small cuts'][tear]+', a '+(bar===1?'short':'long')+' orange bar and '+(tip?'a dot':'no dot')+' at the tip';
   }
   window.trials.loupe=(root,level,win,boost)=>{
     const [photo,pool]=frames[level], indices=charRange(pool.length);
-    const prompts=['Count the dark spots.','Check the spots and nicks.','Check the spots, nicks and orange bar.','Check the spot pattern, nicks and wingtip.'];
+    const prompts=['Count the dark spots.','Check the spots and small cuts.','Check the spots, cuts and orange bar.','Check the spots, cuts, orange bar and dot at the tip.'];
     const names=['Whole','Spots','Edge','Tip'];
     let index=level===1?2:0,zoom=0,assisted=boost;
     const {control,q,say,finish,bind}=lens(root,win,'loupe',
-      'Find the same wing in the new photos. '+prompts[level],
+      'Which wing matches the top photo? '+prompts[level],
       '<div class="gs-stack gs-zooms">'+names.map((s,i)=>button('z'+i,s)).join('')+'</div>'+
-      '<div class="gs-macro"><div role="img" data-photo="old"></div><b>Original</b></div>'+
+      '<div class="gs-macro"><div role="img" data-photo="old"></div><b>Top photo</b></div>'+
       '<div class="gs-macro"><div role="img" data-photo="new"></div><b class="gs-photo-label"></b></div>'+
       '<div class="gs-stack">'+indices.map(i=>button(i,letter(i))).join('')+'</div>'+
-      button('confirm','','gs-confirm'),'Tap letters to switch photos. Tap a detail above to zoom in.');
+      button('confirm','','gs-confirm'),'Tap a letter to see a photo. Tap Spots, Edge or Tip to zoom in.');
     function draw(){
       const original=q('[data-photo="old"]'), latest=q('[data-photo="new"]');
       original.innerHTML=macro(photo,'one',zoom,assisted,0);
-      original.setAttribute('aria-label','Original, '+describe(photo));
+      original.setAttribute('aria-label','Top photo, '+describe(photo));
       latest.innerHTML=macro(pool[index],'two',zoom,assisted,index+1);
       latest.setAttribute('aria-label',letter(index)+', '+describe(pool[index]));
       q('.gs-photo-label').textContent=letter(index);
@@ -416,18 +416,18 @@
     names.forEach((_,i)=>control('z'+i).onclick=()=>{zoom=i;draw();});
     indices.forEach(i=>control(i).onclick=()=>{
       index=i;draw();
-      say('Compare '+letter(i)+' with the original. '+prompts[level]);
+      say('Compare '+letter(i)+' with the top photo. '+prompts[level]);
     });
     control('confirm').onclick=()=>{
       const bad=photo.findIndex((x,i)=>x!==pool[index][i]);
       if(bad<0){finish();return;}
       zoom=[1,2,3,3][bad];draw();
-      say('Look again at '+['the dark spots.','the nicks along the edge.','the length of the orange bar.','the dot near the tip.'][bad],true);
+      say('Look again at '+['the dark spots.','the small cuts along the edge.','how long the orange bar is.','the dot near the tip.'][bad],true);
     };
     draw();
     return bind(()=>{
       assisted=true;draw();
-      say('The original has '+describe(photo)+'.');
+      say('The wing in the top photo has '+describe(photo)+'.');
     });
   };
 })();

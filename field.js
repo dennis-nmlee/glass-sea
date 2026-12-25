@@ -58,11 +58,11 @@
     [['...#.#','.#.#.#','###.#.','.#...#','##..##','.#....'], [2,4,7,9,11]]
   ];
   games.strips = (root,level,win,boost) => mount(root,'strips',
-    'Run white tape across every dark pane. Tap an arrow to lay a strip. Tap it again to take it back.',win,(draw,message) => {
+    'Cover every dark square with tape. Tap an arrow to add a strip. Tap the tick to remove it.',win,(draw,message) => {
       const [panes,key] = strips[level], n=panes.length;
       const tape = new Set(boost ? key.slice(0,1) : []);
       const label = i => i<n ? 'row '+(i+1) : 'column '+String.fromCharCode(65+i-n);
-      const arrow = i => button(i,(tape.has(i)?'Remove tape from ':'Tape ')+label(i),
+      const arrow = i => button(i,(tape.has(i)?'Take tape off ':'Tape ')+label(i),
         `<span>${i<n ? i+1 : String.fromCharCode(65+i-n)}</span>${tape.has(i) ? tick : svg(16,16,'<path d="M1 8h13m-6-6 6 6-6 6" stroke="currentColor" stroke-width="2" fill="none"/>')}`,
         `gf-arrow ${i<n?'':'gf-down'} ${tape.has(i)?'gf-on':''}`,`aria-pressed="${tape.has(i)}"`);
       function render(fresh,text) {
@@ -71,7 +71,7 @@
           const hit=tape.has(y)||tape.has(n+x);
           const gloss=panes[y][x]==='#';
           if(gloss&&!hit) left++;
-          const detail=gloss?`role="img" aria-label="Pane ${String.fromCharCode(65+x)}${y+1}, ${hit?'taped':'dark'}"`:'';
+          const detail=gloss?`role="img" aria-label="Square ${String.fromCharCode(65+x)}${y+1}, ${hit?'taped':'dark'}"`:'';
           return `<span ${detail} class="gf-tile ${gloss?(hit?'gf-treated':'gf-glass'):''}">${gloss&&!hit?star:''}</span>`;
         }));
         const runs = [...tape].map(i=>`<i aria-hidden="true" class="gf-tape ${i>=n?'gf-vertical':''} ${i===fresh?'gf-new':''}" style="${i<n?
@@ -79,22 +79,23 @@
           'grid-row:2 / -1;grid-column:'+(i-n+2)}"></i>`).join('');
         const picture = `<div class="gf-board gf-window" style="--n:${n+1}">
           <div class="gf-cells"><span class="gf-corner">▦</span>${list(n,i=>arrow(i+n))}${tiles}</div><div class="gf-cells gf-top">${runs}</div></div>`;
-        draw(meter(remaining(key.length-tape.size,'strip'),remaining(left,'dark pane'))+picture,
-          !left?'Every dark pane has a stripe.':text||(tape.size===key.length?'Out of tape. Tap a tick to free a strip.':'A single strip can cover several panes.'),!left);
+        draw(meter(remaining(key.length-tape.size,'strip'),remaining(left,'dark square'))+picture,
+          !left?'All dark squares covered.':text||(tape.size===key.length?'No tape left. Tap a tick to get a strip back.':'One strip covers a whole row or column.'),!left);
       }
-      render(null,boost?'Your crew has laid the first strip.':'');
+      render(null,boost?'Your crew put the first strip on for you.':'');
       return {
         act(id){
           const i=Number(id);
           if(tape.has(i)) tape.delete(i);
           else if(tape.size<key.length) tape.add(i);
-          else return message('Tap a tick to take a strip back first.');
+          else return message('Tap a tick to get a strip back first.');
+          window.seaSound?.cue(tape.has(i)?'tape':'peel',.84);
           render(i);
         },
         hint(){
           const extra=[...tape].find(i=>!key.includes(i));
           const i=extra??key.find(i=>!tape.has(i));
-          message((extra!==undefined?'Take the tape off ':'Lay a strip along ')+label(i)+'.',i);
+          message((extra!==undefined?'Take the tape off ':'Put tape on ')+label(i)+'.',i);
         },
         solve(){tape.clear(); key.forEach(i=>tape.add(i));render();}
       };
@@ -112,7 +113,7 @@
   const flag = svg(24,24,'<path fill="currentColor" d="M4 1h2v2c5-4 9 3 16-1v12c-7 4-11-3-16 1v8H4z"/>');
   const rider = svg(24,24,'<path fill="currentColor" d="M12 1L23 22l-11-5-11 5z"/>');
   games.route = (root,level,win,boost) => mount(root,'route',
-    `Follow the lines. Tap a circle to move. Visit every box ${parcel}, then the flag ${flag}. You can revisit a stop.`,win,(draw,message)=>{
+    `Tap a circle with an orange ring to move. Visit every box ${parcel}. Finish at the flag ${flag}.`,win,(draw,message)=>{
       const [w,start,end,stops,cuts,base]=streets[level];
       const budget=base+(boost?2:0), N=w*4, nodes=Array.from({length:N},(_,i)=>i);
       const links=nodes.flatMap(a=>[a+1,a+w].filter(b=>b<N && (b===a+w || b%w) && !cuts.some(([i,j])=>a===i&&b===j)).map(b=>[a,b]));
@@ -147,36 +148,36 @@
         const dots = nodes.map(i=>{
           const type = i===cur?'here':i===end?'end':stops.includes(i)?path.includes(i)?'hit':'stop':'cross';
           const clickable=adj[cur].includes(i)&&left;
-          const title={here:'Courier',end:'Finish',stop:'Kit delivery',cross:'Junction',hit:'Delivered'}[type];
+          const title={here:'You are',end:'Flag',stop:'Delivery',cross:'Crossing',hit:'Kit delivered'}[type];
           const moving=i===cur&&from!==undefined;
           const offset=moving?`--gf-x:${(x(from)-x(cur))*5-50}%;--gf-y:${(y(from)-y(cur))*4-50}%`:'';
           return button(i,title+' at '+label(i),`<span>${({here:rider,end:flag,stop:parcel,hit:tick,cross:''})[type]}</span>`,
             `gf-dot gf-${type}${moving?' gf-moving':''}${clickable?' gf-step':''}`,`style="left:${x(i)}%;top:${y(i)}%;${offset}" ${clickable?'':'aria-disabled="true" tabindex="-1"'}`);
         }).join('');
         const trip = `<div class="gf-chart">${drawMap()}${dots}</div>`;
-        const undo=button('undo','Undo one step','↶ &nbsp; Undo','gf-undo',path.length===1?'disabled':'');
-        const help = won?'All kits delivered.':!left?'No moves left. Undo a few steps to try a shorter route.':
-          !finishFrom(path)?'Too few moves left to finish. Undo a step or tap Hint.':
-          cur===end?'You reached the flag early. Deliver the other kits and return here.':
-          delivery===stops.length?'All kits delivered. Head to the flag.':'Orange rings show your next moves. The red line is your trail.';
+        const undo=button('undo','Undo last move','↶ &nbsp; Undo','gf-undo',path.length===1?'disabled':'');
+        const help = won?'All kits delivered.':!left?'No moves left. Tap Undo to go back.':
+          !finishFrom(path)?'Too few moves left to finish. Tap Undo or Hint.':
+          cur===end?'You still have kits to deliver. Come back to the flag after that.':
+          delivery===stops.length?'All kits delivered. Go to the flag.':'You can visit a stop again. The red line shows where you’ve been.';
         draw(meter(`<b>${left}</b> ${left===1?"move":"moves"}`,`<b>${delivery}/${stops.length}</b> kits ${undo}`)+trip,lead||help,won);
       }
-      render(boost?'Your crew arranged a lift. You get two extra moves.':'');
+      render(boost?'Your crew gives you two extra moves.':'');
       return {
         act(id){
           const from=path.at(-1);
           if(id==='undo'&&path.length>1)path.pop();
-          else if(path.length>budget)return message('Undo a step to get a move back.','undo');
+          else if(path.length>budget)return message('Tap Undo to get a move back.','undo');
           else if(adj[path.at(-1)].includes(Number(id)))path.push(Number(id));
-          else return message('Choose the circle at the other end of a single line.');
+          else return message('Tap a circle with an orange ring.');
           render(null,from);
         },
         hint(){
           const best=finishFrom(path);
-          if(!best)return message('That detour costs too many moves. Undo one step.','undo');
+          if(!best)return message('This way takes too many moves. Tap Undo once.','undo');
           const i=best[path.length],diff=i-path.at(-1);
           const direction=diff===1?'right':diff===-1?'left':diff>0?'down':'up';
-          message(`Move ${direction} one step.`,i);
+          message(`Move one step ${direction}.`,i);
         },
         solve(){path=finishFrom(path)||finishFrom([start]);render();}
       };
@@ -190,7 +191,7 @@
     [[[5,1],[4,2],[1,3],[3,5],[5,4],[3,1]], ['..#...','..####','...#..','xxxx..','..#xxx','..#...'], [2,3,0,3,0,3], [3,1,1,0,2,0]]
   ];
   games.shade = (root,level,win,boost) => mount(root,'shade',
-    'Tap a number to turn its parasol. Cover all the stars and keep the striped path clear.',win,(draw,message)=>{
+    'Tap a number to turn a parasol. Shade every star. Keep the striped path clear.',win,(draw,message)=>{
       const [posts,tiles,answer,initial]=markets[level],n=tiles.length;
       let face=initial.slice();
       if(boost)face[0]=answer[0];
@@ -218,22 +219,22 @@
           if(t==='#'&&!hit)open++;
           if(road&&hit)blocked++;
           const kind=road?(hit?'gf-obstruct':'gf-alley'):t==='#'?(hit?'gf-cool':'gf-hot'):'';
-          const detail=t==='.'?'':`role="img" aria-label="Row ${Math.floor(i/n)+1}, column ${i%n+1}, ${road?(hit?'blocked path':'clear path'):(hit?'shaded star':'exposed star')}"`;
+          const detail=t==='.'?'':`role="img" aria-label="Row ${Math.floor(i/n)+1}, column ${i%n+1}, ${road?(hit?'blocked path':'clear path'):(hit?'star in the shade':'star in the sun')}"`;
           return `<span ${detail} class="gf-slab ${kind}">${road?(hit?'<i>×</i>':''):t==='#'?(hit?tick:star):''}</span>`;
         });
         const pivots=face.map((d,i)=>{
           const [x,y]=posts[i];
           const arrow = svg(20,20,'<path d="M3 16L10 7L17 16Z" fill="currentColor"/>');
-          return button(i,`Turn parasol ${i+1}, below row ${y} and right of column ${x}, facing ${['up','right','down','left'][d]}`,
+          return button(i,`Turn parasol ${i+1}, below row ${y} and right of column ${x}, pointing ${['up','right','down','left'][d]}`,
             `<span>${i+1}<i style="transform:rotate(${90*d}deg)">${arrow}</i></span>`,'gf-pivot',
             `style="left:${100*x/n}%;top:${100*y/n}%"`);
         }).join('');
         const won=!open&&!blocked;
-        draw(meter(remaining(open,'star'),blocked?`<strong>${blocked} on path</strong>`:'Path clear')+
+        draw(meter(remaining(open,'star'),blocked?`<strong>${blocked} blocked</strong>`:'Path clear')+
           `<div class="gf-board gf-plaza" style="--n:${n}">${art}<div class="gf-stones">${marks}</div>${pivots}</div>`,
-          won?'Every star is shaded. The lane is open.':lead||(blocked?'Red crosses show where a parasol blocks the path.':'Each tap turns a parasol a quarter turn clockwise.'),won);
+          won?'All stars shaded. Path clear.':lead||(blocked?'A red cross means the path is blocked.':'Each tap turns the parasol 90° clockwise.'),won);
       }
-      render(null,boost?'Your crew has set up parasol 1. Leave it where it is.':'');
+      render(null,boost?'Your crew set up parasol 1. Leave it there.':'');
       return {
         act(id){const i=Number(id);face[i]=(face[i]+1)%4;render(i);},
         hint(){
@@ -254,7 +255,7 @@
   ];
   const sum=arr=>arr.reduce((a,b)=>a+b,0);
   games.ferry = (root,level,win,boost) => mount(root,'ferry',
-    'Tap a crate, then a +. Load three crates per boat to reach its target weight in kilos. Tap a loaded crate to take it off.',win,(draw,message)=>{
+    'Tap a crate, then tap +. Match each boat’s target weight with three crates. Tap a crate on a boat to take it off.',win,(draw,message)=>{
       const [cargo,solution]=manifests[level], target=solution.map(sum);
       const name=i=>'ABC'[i];
       let bins=solution.map(()=>[0,0,0]),selected=null;
@@ -265,18 +266,18 @@
       function render(lead) {
         const loaded=bins.flat().filter(Boolean),won=loaded.length===cargo.length&&bins.every((bin,i)=>sum(bin)===target[i]);
         const dock=cargo.map(w=>loaded.includes(w)?'<span class="gf-empty"></span>':
-          button('c'+w,`Choose ${w} kilo crate`,w,'gf-box'+(w===selected?' gf-active':''),`aria-pressed="${w===selected}"`)).join('');
+          button('c'+w,`Choose the ${w} kg crate`,w,'gf-box'+(w===selected?' gf-active':''),`aria-pressed="${w===selected}"`)).join('');
         const boats=bins.map((bin,i)=>{
           const weight=sum(bin),ok=weight===target[i]&&!bin.includes(0);
           const slots=list(3,j=>bin[j]?
-            button('r'+bin[j],`Unload ${bin[j]} kilos from boat ${name(i)}`,bin[j],'gf-box gf-loaded',`data-slot="${i}-${j}"`):
-            button('b'+i+'_'+j,`Load boat ${name(i)}, slot ${j+1}`,'+','gf-slot',`data-slot="${i}-${j}"`));
+            button('r'+bin[j],`Take the ${bin[j]} kg crate off boat ${name(i)}`,bin[j],'gf-box gf-loaded',`data-slot="${i}-${j}"`):
+            button('b'+i+'_'+j,`Put a crate on boat ${name(i)}, space ${j+1}`,'+','gf-slot',`data-slot="${i}-${j}"`));
           return `<div class="gf-boat ${ok?'gf-ready':''}"><div class="gf-cabin"><b>${name(i)}</b><span>${weight}/${target[i]}</span></div>${slots}</div>`;
         }).join('');
         draw(`<div class="gf-pier" style="--b:${bins.length}"><div class="gf-dock ${bins.length===2?'gf-short':''}">${dock}</div><div class="gf-water">${harbour}${boats}</div></div>`,
-          won?'All boats can sail.':lead||(selected?`Selected ${selected} kg. Tap a + to load it.`:'The number after the slash is the target weight.'),won);
+          won?'All boats ready.':lead||(selected?`You picked ${selected} kg. Tap + to load it.`:'The first number is the load in kg. The second is the target.'),won);
       }
-      render(boost?'Your crew has put one crate on boat A.':'');
+      render(boost?'Your crew put one crate on boat A.':'');
       return {
         act(id){
           const w=Number(id.slice(1)),i=Number(id[1]);
@@ -286,22 +287,23 @@
             selected=null;
           }
           if(id[0]==='b'){
-            if(!selected)return message('Pick a crate on the dock first.');
+            if(!selected)return message('Tap a crate at the top first.');
             const left=target[i]-sum(bins[i]);
             if(selected>left){
               const available=cargo.filter(kg=>!bins.flat().includes(kg)).sort((a,b)=>a-b);
               const empty=bins[i].filter(w=>!w).length;
               if(sum(available.slice(0,empty))>left){
                 const wrong=bins[i].find(kg=>kg&&!solution[i].includes(kg));
-                return message(`Boat ${name(i)} needs three crates. Tap a loaded crate to take it off.`,wrong?'r'+wrong:undefined);
+                return message(`Boat ${name(i)} needs three crates. Tap one on the boat to take it off.`,wrong?'r'+wrong:undefined);
               }
-              return message(`Boat ${name(i)} only has room for ${left} kg more. Try a different crate.`);
+              return message(`Boat ${name(i)} needs ${left} kg more. Try a lighter crate.`);
             }
             bins[i][Number(id.at(-1))]=selected;selected=null;
+            window.seaSound?.cue('crate',.94);
             if(bins[i].includes(0)&&sum(bins[i])===target[i])
-              return render(`Boat ${name(i)} needs three crates in total. Unload a heavy one.`);
+              return render(`Boat ${name(i)} needs three crates. Take a heavy one off.`);
             if(!bins[i].includes(0)&&sum(bins[i])!==target[i])
-              return render(`Boat ${name(i)} is ${target[i]-sum(bins[i])} kg short. Tap a crate to unload it.`);
+              return render(`Boat ${name(i)} needs ${target[i]-sum(bins[i])} kg more. Tap a crate to take it off.`);
           }
           render();
         },

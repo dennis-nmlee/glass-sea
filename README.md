@@ -4,19 +4,25 @@
 
 Hong Kong, June 2034. Sam grows tomatoes on six rooftops in Kowloon. One Thursday morning, a photographer finds a dragonfly laying eggs on a dry skylight. Before Sunday, you’ll need to work out why a whole street looks like a pond.
 
-A single-player illustrated adventure in eight chapters. Allow about an hour, at your own pace. Choose two partners for each chapter. Use their tools to compare reflections, follow flight paths, study wings, put clips in order, plan deliveries, load boats, arrange parasols and break up reflective surfaces. Street decisions shape the six endings.
+Play eight chapters in about an hour. Pick two helpers each time. Follow dragonflies, compare wings and turn a camera filter to see how light changes. Plan deliveries, load boats and help the shops keep their customers cool. Your choices lead to six endings.
 
 ## Playing
 
-Use taps, clicks or the keyboard. Every puzzle has a hint, restart and crew solution. There is no time limit. The notebook stores the story so far and has a larger type option. Progress is saved at each scene in the current browser. Reloading starts the current puzzle again.
+Tap, click or use your keyboard. There’s no timer. You can ask for a hint, start a puzzle again or let your team solve it. Your notebook keeps the story so far. You can also make the text bigger or turn down the motion. The game saves each scene in your browser. If you reload, an unfinished puzzle starts again.
+
+## Sound
+
+The music starts when you begin or continue your story. Tap the speaker to change the music and sound effects separately. You can also mute both. The game remembers your settings.
+
+Each chapter has its own music. Two quieter pieces play between longer scenes. The final route gets one of two closing themes. Listen for the tram bell, the rain at the market and the sound of a dragonfly touching water. The music gets quieter during puzzles and when you read your notes.
 
 ## Running locally
 
-Serve this folder as a static site or open index.html in a modern browser. All art, scripts and animations are included. There is no account, tracking, runtime AI, API key or external library. For mobile layout checks, open [the device test](device-check.html) on a static server. It can play a complete route through the actual game controls in an isolated frame without touching the saved game.
+Serve this folder on a static web server. Opening the file directly can block the audio. The site includes all the art, music, sound effects, scripts and animation. It needs no account or API key. It has no tracking. Use the [device check](device-check.html) to test all 32 missions without changing your saved game. The [sound check](sound-check.html) plays a sample of each track and effect.
 
 ## Field notes
 
-The city in the game, its people, the bathhouse, the event and the crowd-responsive awnings are fictional. The science of reflected light and insect behaviour is real. The filter and flight tools are simplified for play. The game’s counts are invented and do not estimate impacts on local wildlife.
+The people, the old pool, the walk and the awnings that count people are made up. Real studies show how some insects find water by looking at reflected light. The game uses simple tools and made-up numbers. They don’t tell us how many insects are affected in Hong Kong.
 
 - [Kriska et al. on detecting water from reflected light](https://pubmed.ncbi.nlm.nih.gov/19699746/)
 - [Horváth et al. on white grids and solar panels](https://pubmed.ncbi.nlm.nih.gov/20455911/)

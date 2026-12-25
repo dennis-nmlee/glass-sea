@@ -249,8 +249,8 @@ function model(n=5,grid=false){
  modal('Try the awning',small('A model of Bo’s shop. Add people, then change the fabric. See where the dragonfly goes in this example.')+svg+'<div class="turn">'+btn('model:'+Math.max(0,n-1)+','+(+grid),'− One','little')+'<b>'+n+' waiting</b>'+btn('model:'+Math.min(9,n+1)+','+(+grid),'+ One','little')+'</div>'+btn('model:'+n+','+(+!grid),grid?'Remove the stripes':'Add white stripes','little')+small(!open?'Fewer than six people. The awning stays shut.':shine?'The cloth rolls out. Its reflection draws a dragonfly.':'The awning is open. The white stripes break up the reflection.'))
 }
 function action(e){
- if(page==='play'&&s.stage==='result'){paint();return}
  const target=e.target.closest('button[data-a]');if(!target||target.disabled)return;
+ if(page==='play'&&s.stage==='result'){paint();return}
  const [a,v]=target.dataset.a.split(':'),i=Number(v);
  switch(a){
  case 'home':shut();cleanup();cleanup=()=>{};current?.destroy();current=null;home();resetFocus();break;

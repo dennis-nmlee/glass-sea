@@ -13,17 +13,17 @@ figure{background:#fffdf6;margin:0;padding-bottom:13px}figure .illustration>svg{
 figcaption{padding:14px;line-height:1.45}figcaption b{color:#ac301c;display:block;margin-bottom:5px}
 </style>
 <div id="top"><b>The Glass Sea · Device check</b>
-<select aria-label="Screen size" id="sz"><option>390 × 844</option><option>320 × 568</option><option>430 × 932</option><option>768 × 1024</option><option>1280 × 800</option><option>1363 × 936</option><option>852 × 393</option></select>
+<select aria-label="Screen size" id="sz"><option>390 × 844</option><option>320 × 568</option><option>430 × 932</option><option>500 × 846</option><option>768 × 1024</option><option>1280 × 800</option><option>1363 × 936</option><option>852 × 393</option></select>
 <select aria-label="Strategy" id="strategy"><option value="mix">Mix both</option><option value="cover">More covers</option><option value="guide">More guides</option></select>
 <button id="run">Test 32 missions</button><button id="refresh">Start fresh</button>
 <a href="./">Open normal game</a></div>
 <output id="log">Play inside the frame without changing your saved game. Or run a scripted test of all 32 missions.</output>
-<iframe title="Game under test" id="frame" width="390" height="844" src="./index.html?practice=1&amp;edition=7"></iframe>
+<iframe title="Game under test" id="frame" width="390" height="844" src="./index.html?practice=1&amp;edition=8"></iframe>
 <details id="proof" hidden><summary>Review the pictures and text from this run · Contains spoilers</summary><div id="scenes"></div></details>
 <script>
 const box=document.getElementById('frame'),sz=document.getElementById('sz'),log=document.getElementById('log'),run=document.getElementById('run');
 sz.onchange=()=>{let [w,h]=sz.value.split(' × ');box.width=w;box.height=h};
-const reload=()=>box.src='./index.html?practice=1&edition=7';
+const reload=()=>box.src='./index.html?practice=1&edition=8';
 document.getElementById('refresh').onclick=()=>{if(!run.disabled){reload();log.textContent='Starting a fresh run. Your real game is untouched.'}};
 run.onclick=async()=>{
  run.disabled=true;sz.disabled=true;
@@ -60,6 +60,11 @@ run.onclick=async()=>{
     const want=expected||sequence[k]?.[n]||chapterImages[k]?.split(' ')[n>>2]||
       (k==='Decision'?decisions[n>>1]:k==='Final choices'?'l1':k==='Photo'||k==='Board'?sequence.Story[n]:null);
     if(key==='p0')expect(!!picture.querySelector('svg svg')===(k==='Result'&&n===14),'Map close-up on the wrong screen');
+    if(k==='Result'&&n===14){
+     const box=picture.querySelector('svg svg').getBoundingClientRect();
+     const label=q('.visual .location').getBoundingClientRect();
+     expect(!label.width||box.bottom<label.top||box.left>label.right,'Map caption overlaps the inset');
+    }
     if(want)expect(want===key,k+' expected '+want+' but got '+key);
     expect(alt&&alt!=='undefined'&&picture.querySelector('image').getAttribute('href')===key[0]+'.webp','Invalid illustration for '+k);
     pictures.add(key);

@@ -94,7 +94,7 @@ const photoPlace={
  b1:['Pei Ho Street','北河街'],e3:['The old pool','舊泳池'],j3:['The old pool','舊泳池'],j2:['The hillside gate','山門']
 };
 // The last three dots on the original map, enlarged from the same illustration.
-const insetMap=()=>'<g fill="none" stroke="#063b51" stroke-width="5"><path d="M317 279L356 302M317 342L354 349" stroke="#fffdf0" stroke-width="8"/><path d="M317 279L356 302M317 342L354 349" stroke-width="3"/><rect x="356" y="303" width="28" height="44" rx="12" stroke-width="3"/><rect x="137" y="201" width="186" height="186" rx="5" fill="#fffdf0"/><svg x="146" y="210" width="168" height="168" viewBox="348 305 42 42" overflow="hidden"><image href="'+asset('p')+'" width="1536" height="1024"/></svg></g>';
+const insetMap=()=>'<g fill="none" stroke="#063b51" stroke-width="5"><path d="M317 221L356 302M317 284L354 349" stroke="#fffdf0" stroke-width="8"/><path d="M317 221L356 302M317 284L354 349" stroke-width="3"/><rect x="356" y="303" width="28" height="44" rx="12" stroke-width="3"/><rect x="137" y="143" width="186" height="186" rx="5" fill="#fffdf0"/><svg x="146" y="152" width="168" height="168" viewBox="348 305 42 42" overflow="hidden"><image href="'+asset('p')+'" width="1536" height="1024"/></svg></g>';
 function picture(k){
  const near=k==='p0'&&s?.n===14;
  const f=k[0],j=Number(k[1]),x=(j%2)*768+9,y=(j>1?512:0)+9;

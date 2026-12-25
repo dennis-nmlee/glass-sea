@@ -58,26 +58,52 @@ const head=(a,t,m=false)=>'<div class="kicker">'+a+(m?pips():'')+'</div><h1>'+t+
 const face=(i)=>'<span class="face" aria-hidden="true"><span class="art" style="background-image:url('+asset(i<4?'faces':'cast')+');background-position:'+(i%2?99:1)+'% '+(i%4>=2?99:1)+'%"></span></span>';
 const talk=(i,q)=>'<div class="speak row">'+face(i)+'<div><b class="who">'+cast[i][0]+' · '+cast[i][1]+'</b>'+para('“'+q+'”')+'</div></div>';
 const files={
- a:['Roof garden','Dragonfly at the skylight','Polarising filter','Market street'],
- b:['Tea and pineapple bun','Fabric shop','Queue beneath the awnings','White grid on glass'],
- c:['Tsim Sha Tsui pier','Cargo boats','Central arcade','Dragonfly on the stone rail'],
- d:['An island tram','The waffle queue','A visitor takes a picture','Blue roofs over the street'],
- e:['The approaching squall','Kowloon City Market','Pinwheel at the grate','The empty pool'],
- f:['Making toys','The old swimming pool','The uphill gate','The pond behind the wall'],
- g:['Bringing the cloth','Wedding fair','Folding a pinwheel','Sky reflected in the cloth'],
- h:['The walkers','Striped canopies','The rooftop garden','Sunset at the pond']
+ a:['Tomatoes on the Kowloon rooftops','Amber dragonfly dipping on the skylight','Kit’s round camera filter','Blue awnings and red parasols on Pei Ho Street'],
+ b:['Milk tea and a pineapple bun','Cloth rolls in Bo’s shop','The queue under a blue awning','White tape going onto the glass'],
+ c:['The clock tower by the ferry pier','Crates at the cargo pier','The café under the white arcade','A red dragonfly on the stone rail'],
+ d:['The tram through Sheung Wan','The egg waffle stall next door','A visitor takes a picture','The row of blue awnings from above'],
+ e:['Rain approaching Kowloon','The wet market under red lamps','A lost pinwheel in the drain','Fai’s drained swimming pool'],
+ f:['Fai’s brother making pinwheels','An old photograph from before the pool closed','The steps beyond the arcade','The pond behind the wall'],
+ g:['Rani bringing fabric across the harbour','Guests at the wedding fair pavilion','Folding a striped pinwheel','Crowds under the open awnings'],
+ h:['Walkers collecting pinwheels','Parasols on the festival route','The gardens by the footbridge','Sunset at the pond'],
+ i:['Kit finds yellow specks on the tissue','An amber dragonfly in a stack of prints','Bo laying white tape on an awning','An empty skin clinging to a reed'],
+ j:['The last checked cover beside bare awnings','Lunch under a street of checked covers','Walkers heading up through the gate','Fai teaches floating on mats in the dry pool'],
+ k:['Both groups at Benny’s waffle stall','Two groups following separate streets','Fai refunding the fishmonger in the rain','Fai’s route map, key and old pool photograph'],
+ l:['Bo sewing a checked cover','Rani and Sol at the route table','The queue outside the shuttered tap shop','Benny’s lunchtime photo of his regulars'],
+ m:['The caretaker covering a skylight','The neighbour photographs the specks','Bo introduces Sam to the fruit seller','Kit records the queue'],
+ n:['Bo teaching Rani to sew','Sol waving to the ferry','Kit trying out the guide uniform','The second test outside the tap shop'],
+ o:['The market’s new grid','The fishmonger volunteers','A checked shelter at the bus stop','The club’s old photograph of the entrance'],
+ p:['Photo locations on Benny’s map','The swimmer with a lane flag','The birdwatcher by the steps','A wedding guest at the waffle table'],
+ q:['Benny serves tea under the checked cover','A regular adjusts the parasol','White checks across the footbridge','A guide at the pinwheel poster'],
+ r:['Dark panes above the arcade','The walking club at the steps','Blue awnings over an empty pavement','The glass footbridge before the tape']
+};
+// Separate photographs for each stage. The album keeps the original scene.
+const shotsFor={
+ team:'a0 b0 c0 d0 e0 f0 g1 l1'.split(' '),
+ result:'i0 a2 d3 b2 d1 p0 l0 g3 n1 c2 r0 c3 d2 l2 p0 i2 k2 e1 k3 e3 i1 f2 i3 f3 g0 g1 g3 l3 h0 l1 q2 i1'.split(' '),
+ decision:'a1 b1 p0 b1 c1 c2 l2 d0 e1 k3 o3 f3 p3 l3 f2'.split(' '),
+ outcome:['m0 m1','l0 m2','b1 m3','l0 n0','c1 n1','c2 n2','n3 l2','i2 q3','o0 o1','o2 f0','o3 p1','i2 p2','b1 p3','q0 q1','b3 g2'].map(s=>s.split(' ')),
+ review:'a1 b2 r0 d3 e3 i3 r2 i1'.split(' '),
+ recap:'a2 b2 r0 g3 k3 f3 l3 f3'.split(' ')
+};
+const photoPlace={
+ a3:['Pei Ho Street','北河街'],b2:['Pei Ho Street','北河街'],c0:['Tsim Sha Tsui','尖沙咀'],c2:['Central','中環'],c3:['Central','中環'],r0:['Central','中環'],
+ f1:['From Fai’s album','舊相簿'],o3:['Swimming club archive','舊相簿'],k3:['Fai’s map','街道圖'],
+ l3:['Benny’s lunch photo','午市'],r2:['After rehearsal','綵排後'],h0:['Hong Kong Island','香港島'],h1:['Kowloon','九龍'],f3:['The hillside pond','山上水池'],
+ p0:['Benny’s photo map','相片地圖'],i1:['Photo comparison','相片'],n2:['Tsim Sha Tsui','尖沙咀'],n1:['Victoria Harbour','維多利亞港'],c1:['Tsim Sha Tsui','尖沙咀'],g0:['Victoria Harbour','維多利亞港'],o2:['Kowloon City','九龍城'],
+ b1:['Pei Ho Street','北河街'],e3:['The old pool','舊泳池'],j3:['The old pool','舊泳池'],j2:['The hillside gate','山門']
 };
 function picture(k){
- const f=k[0],j=Number(k[1]),x=(j%2)*768+5,y=(j>1?512:0)+5;
- return '<span class="illustration"><svg role="img" aria-label="'+files[f][j]+'" viewBox="'+x+' '+y+' 758 502" preserveAspectRatio="xMidYMid slice"><image href="'+asset(f)+'" width="1536" height="1024" preserveAspectRatio="none"/></svg></span>';
+ const f=k[0],j=Number(k[1]),x=(j%2)*768+9,y=(j>1?512:0)+9;
+ return '<span class="illustration" data-picture="'+k+'"><svg role="img" aria-label="'+files[f][j]+'" viewBox="'+x+' '+y+' 750 494" preserveAspectRatio="xMidYMid slice"><image href="'+asset(f)+'" width="1536" height="1024" preserveAspectRatio="none"/></svg></span>';
 }
 function art(k,detail=false,place=null){
- let c=chapters[chapter()],loc=place||[c[1],c[2]];
- return '<div class="visual">'+picture(k)+'<button class="photo-open" aria-label="See full picture" data-a="zoom:'+k+'"></button><div class="location"><b>'+loc[1]+'</b><small>'+loc[0]+'</small></div>'+(detail?btn('detail','<b>+</b> '+(s.seen.includes(s.n)?'Read again':'Look closer'),'more row'):'')+'</div>';
+ let c=chapters[chapter()],loc=place||photoPlace[k]||[c[1],c[2]];
+ return '<div class="visual" data-scene="'+k+'">'+picture(k)+'<button class="photo-open" aria-label="See full picture" data-a="zoom:'+k+'"></button><div class="location"><b>'+loc[1]+'</b><small>'+loc[0]+'</small></div>'+(detail?btn('detail','<b>+</b> '+(s.seen.includes(s.n)?'Read again':'Look closer'),'more row'):'')+'</div>';
 }
 const count=(n,word)=>n+' '+word+(n===1?'':'s');
-const targets='On Sunday, the market walk needs 9 covered sites. The uphill walk needs 9 guides. Two shorter walks need 6 of each.';
-function badges(up=-1){const t=totals();return '<div class="badges">'+[t[0]===1?'site covered':'sites covered',t[1]===1?'Sunday guide':'Sunday guides'].map((x,i)=>'<span class="'+(i===up?'up':'')+'"><b>'+t[i]+'</b> '+x+'</span>').join('')+'</div>'}
+const targets='The market needs 9 extra covers. The uphill walk needs 9 guides. Two shorter walks need 6 of each.';
+function badges(up=-1){const t=totals();return '<div class="badges">'+[t[0]===1?'extra cover':'extra covers',t[1]===1?'Sunday guide':'Sunday guides'].map((x,i)=>'<span class="'+(i===up?'up':'')+'"><b>'+t[i]+'</b> '+x+'</span>').join('')+'</div>'}
 const tipKinds={strips:'lays the first strip',shade:'sets the first parasol',ferry:'loads the first crate',route:'finds two extra moves',film:'puts a clip in place',track:'logs each dip',polar:'works out the differences',loupe:'marks the wing details'};
 function ally(type){return s.team.find(i=>cast[i].slice(3).includes(type))}
 function shut(){if(sheet.open)sheet.close()}
@@ -96,8 +122,8 @@ function home(){
  next(s?'resume':'new',s?(s.stage==='end'?'View your ending':'Continue · Chapter '+(chapter()+1)):'Begin the story',small(saveNotice()||(s?(s.stage==='end'?'Your route is saved on this device.':chapters[chapter()][0]+' · '+done()+' of 32 missions'):'A rooftop mystery &nbsp; / &nbsp; About an hour')))+'</div></section>';
 }
 const intro=()=>layout(art('a0'),head('Hong Kong · June 2034','Breakfast on the roof')+
- para('You’re Sam. You grow vegetables on six rooftops in Kowloon. Your first job each morning is to take tomatoes down to the café. They pay you in cash and egg sandwiches.')+
- para('Today, before you can pick a single tomato, Kit calls from the next roof.')+talk(0,'Sam, did you put a pond up here? You’d better come and see this.')+
+ para('You’re Sam. You grow vegetables on six rooftops in Kowloon. The café downstairs pays you for the tomatoes in cash and egg sandwiches.')+
+ para('You promised to help plan Sunday’s Pinwheel Walk, a fundraiser for swimming lessons. Today’s first job is breakfast. Then Kit calls from the next roof.')+talk(0,'Sam, did you put a pond up here? You’d better come and see this.')+
  next('opening','Cross to Kit’s roof'),'intro-scene');
 function film(i){
  const shot=shots[i];
@@ -110,10 +136,10 @@ function chapterPage(){
  const kinds=jobs.slice(c*4,c*4+4).map(j=>j[1]);
  const rows=crew.map(i=>{
   const on=s.team.includes(i),helps=cast[i].slice(3).filter(k=>kinds.includes(k));
-  return '<button class="choice crew '+(on?'selected':'')+'" data-a="pick:'+i+'" aria-pressed="'+on+'">'+face(i)+'<span>'+cast[i][0]+'<span class="small">'+cast[i][1]+'</span><span class="match">'+(helps.map(k=>activities[k]).join(' · ')||'Here for the ride')+'</span></span><b class="check">'+(on?'✓':'+')+'</b></button>'
+  return '<button class="choice crew '+(on?'selected':'')+'" data-a="pick:'+i+'" aria-pressed="'+on+'">'+face(i)+'<span>'+cast[i][0]+'<span class="small">'+cast[i][1]+'</span><span class="match">'+(helps.map(k=>activities[k]).join(' · ')||'No puzzle bonus this chapter')+'</span></span><b class="check">'+(on?'✓':'+')+'</b></button>'
  }).join('');
- layout(art('abcdefgh'[c]+'0'),head(time,title)+para(goal)+
- small(same?'Kit brings the camera. Rani knows the insects. Tap both names to take them with you.':'Pick two partners. They’ll give you a head start on the tasks under their names.')+
+ layout(art(shotsFor.team[c]),head(time,title)+para(goal)+
+ small(same?'Kit has a camera. Rani knows dragonflies. Tap both names to get their help with the puzzles.':'Everyone stays involved. Pick two people to help with puzzles this chapter. Their names show which tasks they can help with.')+
  '<div class="crew-list">'+rows+'</div><div class="act"><button class="primary" data-a="depart" '+(s.team.length!==2?'disabled':'')+'>'+(s.team.length===2?'Start chapter '+(c+1):'Choose '+(2-s.team.length)+' more')+arrow+'</button></div>','brief');
 }
 function mission(){
@@ -142,34 +168,44 @@ function echo(i){
 }
 function result(){
  const [k,id,,, , ,text]=jobs[s.n];
- layout(art(k,true),head(s.wins[s.n]==='crew'?'Solved by the crew':'Mission complete',activities[id],true)+para(text)+echo(s.n)+next('afterResult',s.n===31?'Compare notes':s.n%2?'Make a choice':'Continue'),'result');
+ layout(art(shotsFor.result[s.n],true),head(s.wins[s.n]==='crew'?'Solved by the crew':'Mission complete',activities[id],true)+para(text)+echo(s.n)+next('afterResult',s.n===31?'Compare notes':s.n%2?'Make a choice':'Continue'),'result');
 }
 function fork(){
  let idx=Math.floor(s.n/2),[q,a,,b]=forks[idx];
- layout(art(jobs[s.n][0]),head('Your call &nbsp; / &nbsp; '+num(idx+1),'What will you do?')+badges()+small(targets)+para(q)+
- '<div class="act">'+choose('decision:0',a,'One more covered site')+choose('decision:1',b,'One more Sunday guide')+'</div>');
+ layout(art(shotsFor.decision[idx]),head('Your call · '+(idx+1)+' of 15',idx===0?'Sunday’s walk':idx===14?'Your last choice':'What will you do?')+
+ (idx===0?para('Sol, who runs the walk, calls while you’re still on the roof. “You know these streets, Sam. Will you help me pick the last stretch? I can send people to guide the walkers or get some extra glass covered.”')+small('You get 15 choices. Each adds a covered stop or a guide for Sunday. Repairs you make during missions are already in the plan.'): '')+
+ para(q)+badges()+small(targets)+
+ '<div class="act">'+choose('decision:0',a,'Cover one more Sunday stop')+choose('decision:1',b,'One more Sunday guide')+'</div>');
 }
 function response(){
  let i=s.n>>1,a=s.forks[i],choice=forks[i];
- layout(art(jobs[s.n][0]),head(a?'Sunday guide recruited':'Site covered',choice[1+a*2])+badges(a)+para(choice[2+a*2])+next('move',s.n%4===3?'Compare notes':'Continue'));
+ layout(art(shotsFor.outcome[i][a]),head(a?'Sunday guide recruited':'Sunday stop covered',choice[1+a*2])+badges(a)+para(choice[2+a*2])+next('move',s.n%4===3?'Compare notes':'Continue'));
 }
 function review(){
  const [q,a]=reviews[chapter()];
- layout(art(jobs[s.n][0]),head('Chapter '+(chapter()+1)+' · Compare notes',q)+small('Pick the explanation that fits what you saw. You can try again.')+
+ layout(art(shotsFor.review[chapter()]),head('Chapter '+(chapter()+1)+' · Compare notes',q)+small('Pick the explanation that fits what you saw. You can try again.')+
  '<div class="act">'+a.map((t,i)=>choose('answer:'+i,t)).join('')+'</div><div role="status" id="reason"></div>');
 }
 function reviewDone(){
  let c=chapter();
- layout(art(jobs[s.n][0]),head('Chapter '+(c+1)+' complete',chapters[c][0])+para(reviews[c][3])+'<aside class="scrap"><b>In the field</b>'+notes[c]+'</aside>'+badges()+next('continue',c===7?'Choose the route':(c===3||c===5?'Watch the film':'Next chapter'),c===3?btn('model','Try the awning experiment','alt'):''));
+ layout(art(shotsFor.recap[c]),head('Chapter '+(c+1)+' complete',chapters[c][0])+para(reviews[c][3])+'<aside class="scrap"><b>In the field</b>'+notes[c]+'</aside>'+badges()+next('continue',c===7?'Choose the route':(c===3||c===5?'Watch the film':'Next chapter'),c===3?btn('model','Try the awning experiment','alt'):''));
 }
 function plan(){
- layout(art('h0'),head('Pinwheel Sunday','Choose the final route')+badges()+small('You can try any route. If you’re short of help, you’ll see what went wrong. Try another route afterwards.')+
- '<div class="card-list">'+plans.map(([title,desc,x,y],i)=>choose('plan:'+i,title,desc+' '+[x?x+' covered sites':'',y?y+' guides':''].filter(Boolean).join(' + ')+'. '+(endIndex(i)%2?'Ready.':'Short of help.'))).join('')+'</div>','plan');
+ layout(art('l1'),head('Pinwheel Sunday','Choose the last stretch')+badges()+small('You can try any route. If you’re short of help, you’ll see what went wrong. Try another route afterwards.')+
+ '<div class="card-list">'+plans.map(([title,desc,x,y],i)=>choose('plan:'+i,title,desc+' '+[x?x+' extra covers':'',y?y+' guides':''].filter(Boolean).join(' + ')+'. '+(endIndex(i)%2?'Ready.':'Short of help.'))).join('')+'</div>','plan');
 }
 const summary=()=>done()+' missions · '+s.wins.filter(v=>v==='you').length+' solved by you · '+count(s.seen.length,'street detail')+' discovered';
+function account(i){
+ const [covers,guides]=totals();
+ const short=(n,unit)=>count(n,unit)+' short';
+ if(i===0)return 'The market needed 9 extra covers. You were '+short(9-covers,'cover')+'.';
+ if(i===2)return 'You had '+count(guides,'guide')+' for 9 turns. '+(guides?'That left '+count(9-guides,'turn')+' without a guide.':'Sol tried to lead everyone herself.');
+ if(i===4)return covers<6?'You had '+count(covers,'extra cover')+' for 6 stops. Without shade at every stop, the market group waited outside Benny’s.':'You had '+count(guides,'guide')+' for 6 turns. The market group missed a turn and walked straight into the other line.';
+ return ['','You covered all nine extra stops.','','All nine turns had a guide.','','Each loop had three guides and three covered stops.'][i];
+}
 function final(){
  let i=endIndex(s.plan),[title,k,text,after]=endings[i];
- layout(art(k,false,['Hong Kong','香港']),head('Ending '+(i+1)+' of 6',title)+para(text)+para(after)+'<p class="small" id="final-count">'+summary()+'</p>'+
+ layout(art(k,false,photoPlace[k]||['Kowloon','九龍']),head('Ending '+(i+1)+' of 6',title)+small(account(i))+para(text)+para(after)+'<p class="small" id="final-count">'+summary()+'</p>'+
  next('endings','See your endings',btn('chooseAgain','Try another final route','alt')+btn('home','Title screen','alt')),'explain');
 }
 function past(){
@@ -202,14 +238,14 @@ function book(which){
    '<h3>About the story</h3>'+small('The characters, Pinwheel Walk and specific events are fictional. The insect behaviour is based on real research. The notebook explains the science as you go.')+sources();
  }
  if(which==='notes'){
-  html+=headlines()+badges()+small(targets+' Every two missions you choose where to help.')+
+  html+=headlines()+badges()+small('Sunday’s Pinwheel Walk pays for children’s swimming lessons. You plan the last stretch in Kowloon. '+targets)+small(s.forks.length+' of 15 choices made. The last is after mission 30. Only extra covers and guides count here.')+
   (page==='play'?btn('briefing','Read this task again','little'):'')+
   '<div class="card-list">'+Array.from({length:chapter()+1},(_,i)=>btn('chapter:'+i,'<b>'+num(i+1)+'</b><span>'+chapters[i][0]+'</span>'+arrow,'tile')).reverse().join('')+'</div>'+
   (s.n>=15&&done()>15?btn('model','Try the awning experiment','little'):'')+sources();
  }
  if(which==='people'){
   let known=[7,...people(chapter())];if(s.n>=4)known.push(4);if(s.n>=8)known.push(5);if(s.n>=17)known.push(6);
-  html+=known.map(i=>'<div class="row note">'+face(i)+'<div><h3>'+cast[i][0]+'</h3>'+small(cast[i][1]+(s.team.includes(i)?' · On your team':''))+small(cast[i][2])+(i<4?small(cast[i].slice(3).map(t=>activities[t]).join(' & ')+' · '+count(s.teams.filter(x=>x.includes(i)).length,'chapter')+' together'):'')+'</div></div>').join('');
+  html+=known.map(i=>'<div class="row note">'+face(i)+'<div><h3>'+cast[i][0]+'</h3>'+small(cast[i][1]+(s.team.includes(i)?' · Puzzle partner':''))+small(cast[i][2])+(i<4?small(cast[i].slice(3).map(t=>activities[t]).join(' & ')+' · '+count(s.teams.filter(x=>x.includes(i)).length,'chapter')+' together'):'')+'</div></div>').join('');
  }
  if(which==='album'){
   const countVisible=s.n+(page==='team'||page==='intro'||(page==='film'&&s.n===0)?0:1);

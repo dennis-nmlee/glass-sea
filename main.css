@@ -218,3 +218,30 @@ body.big .note h3,body.big .small{overflow-wrap:anywhere}
  .inside .turn{gap:4px}
  .inside .turn .little{padding:5px}
 }
+
+/* Keep the clue in frame when a landscape panel is used on a tall display. */
+@supports(width:1cqh){
+  .visual>.illustration{container-type:size}
+  .visual>.illustration>svg{position:absolute;width:max(100%,151.83cqh);height:max(100%,65.87cqw);left:var(--focus-x,50%);top:var(--focus-y,50%);transform:translate(calc(0% - var(--focus-x,50%)),calc(0% - var(--focus-y,50%)))}
+  .visual:is([data-scene="j3"],[data-scene="i2"],[data-scene="m2"],[data-scene="k2"],[data-scene="p2"]){--focus-x:31%}
+  .visual:is([data-scene="p1"],[data-scene="o1"],[data-scene="m3"],[data-scene="k3"],[data-scene="c0"]){--focus-x:37%}
+  .visual:is([data-scene="r1"],[data-scene="j3"],[data-scene="m0"],[data-scene="o0"],[data-scene="b0"]){--focus-y:70%}
+  .visual:is([data-scene="q2"],[data-scene="j0"],[data-scene="d2"],[data-scene="r0"]){--focus-y:37%}
+}
+.visual .location small{display:block;text-shadow:0 1px 5px #00172e,0 1px 2px #00172e}
+.visual .location b{text-shadow:0 1px 6px #072c43,0 1px 3px #001525}
+.visual:after{background:linear-gradient(#06273733,transparent 29%,transparent 57%,#011f3499 87%)}
+@media(max-width:440px){
+ .visual .location{max-width:48%}
+ .visual .location small{font-size:13px}
+ .visual .location b{font-size:22px}
+ .result .visual{height:clamp(182px,35svh,320px)}
+ .visual .more{max-width:40%;font-size:14px}
+}
+@media(min-width:860px){
+ .visual .location{max-width:48%}
+ .visual .location b{font-size:clamp(30px,3vw,46px)}
+ .visual .more{right:15%;max-width:28%}
+ .visual:after{background:linear-gradient(#07273c30,transparent 33%,transparent 69%,#021f34b0)}
+}
+

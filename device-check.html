@@ -7,6 +7,10 @@ label,select,button{padding:8px;font:inherit}button{background:#103c50;color:whi
 #top{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 iframe{display:block;margin:12px auto;background:white;border:none;box-shadow:0 2px 20px #00374620}
 output{line-height:1.4;display:block;margin:7px}
+#proof{margin:18px auto;max-width:1120px}summary{font-weight:700;padding:12px;cursor:pointer}
+#scenes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr));gap:14px}
+figure{background:#fffdf6;margin:0;padding-bottom:13px}figure svg{width:100%;display:block;aspect-ratio:750/494}
+figcaption{padding:14px;line-height:1.45}figcaption b{color:#ac301c;display:block;margin-bottom:5px}
 </style>
 <div id="top"><b>The Glass Sea · Device check</b>
 <select aria-label="Screen size" id="sz"><option>390 × 844</option><option>320 × 568</option><option>430 × 932</option><option>768 × 1024</option><option>1280 × 800</option><option>852 × 393</option></select>
@@ -14,14 +18,21 @@ output{line-height:1.4;display:block;margin:7px}
 <button id="run">Test 32 missions</button><button id="refresh">Start fresh</button>
 <a href="./">Open normal game</a></div>
 <output id="log">Play inside the frame without changing your saved game. Or run a scripted test of all 32 missions.</output>
-<iframe title="Game under test" id="frame" width="390" height="844" src="./index.html?practice=1&amp;edition=5"></iframe>
+<iframe title="Game under test" id="frame" width="390" height="844" src="./index.html?practice=1&amp;edition=6"></iframe>
+<details id="proof" hidden><summary>Review the pictures and text from this run · Contains spoilers</summary><div id="scenes"></div></details>
 <script>
 const box=document.getElementById('frame'),sz=document.getElementById('sz'),log=document.getElementById('log'),run=document.getElementById('run');
 sz.onchange=()=>{let [w,h]=sz.value.split(' × ');box.width=w;box.height=h};
-const reload=()=>box.src='./index.html?practice=1&edition=5';
+const reload=()=>box.src='./index.html?practice=1&edition=6';
 document.getElementById('refresh').onclick=()=>{if(!run.disabled){reload();log.textContent='Starting a fresh run. Your real game is untouched.'}};
 run.onclick=async()=>{
  run.disabled=true;sz.disabled=true;
+ const proof=document.getElementById('proof'),scenes=document.getElementById('scenes');
+ proof.hidden=true;proof.open=false;scenes.replaceChildren();
+ const pictures=new Set();
+ const sequence={Story:'a1 a2 m0 a3 b0 i1 b3 b2 c1 c0 r0 c3 d0 l2 d2 d3 e0 e1 e2 e3 f0 f1 r1 f3 g0 g1 g2 r2 c1 h1 r3 a0'.split(' '),
+ Result:'i0 a2 d3 b2 d1 p0 l0 g3 n1 c2 r0 c3 d2 l2 p0 i2 k2 e1 k3 e3 i1 f2 i3 f3 g0 g1 g3 l3 h0 l1 q2 i1'.split(' ')};
+ const choices=['m0m1','l0m2','b1m3','l0n0','c1n1','c2n2','n3l2','i2q3','o0o1','o2f0','o3p1','i2p2','b1p3','q0q1','b3g2'];
  const wait=t=>new Promise(r=>setTimeout(r,t)),doc=()=>box.contentDocument,q=s=>doc().querySelector(s),a=k=>'[data-a="'+k+'"]';
  const id=k=>'[data-gs="'+k+'"]';let pass=0,steps=0,problems=[],endings=[];
  const tap=k=>{const b=q(k);if(!b||b.disabled)throw Error('Unavailable control '+k);b.click();steps++};
@@ -40,7 +51,21 @@ run.onclick=async()=>{
    b.classList.remove('test-held');style.remove();
    expect(Math.abs(before.x-after.x)<2&&Math.abs(before.y-after.y)<2,'Press moved '+selector);
  }
- const check=k=>{
+ const check=(k,expected)=>{
+   const picture=q('dialog[open] .illustration')||q('.visual .illustration');
+   if(picture){
+    const key=picture.dataset.picture,alt=picture.querySelector('svg').getAttribute('aria-label');
+    const want=expected||sequence[k]?.[n]||(k==='Photo'?sequence.Story[n]:null);
+    if(want)expect(want===key,k+' expected '+want+' but got '+key);
+    expect(alt&&alt!=='undefined'&&picture.querySelector('image').getAttribute('href')===key[0]+'.webp','Invalid illustration for '+k);
+    pictures.add(key);
+    if(k!=='Board'){
+      const figure=document.createElement('figure'),caption=document.createElement('figcaption'),name=document.createElement('b');
+      figure.append(picture.cloneNode(true));name.textContent=(n<32?'M'+(n+1)+' · ':'')+k+' · '+alt;
+      const article=q('dialog[open] .inside')||q('article');
+      caption.append(name,article?.innerText||'');figure.append(caption);scenes.append(figure)
+    }
+   }else if(k!=='Cover'&&k!=='Saved title')throw Error('Missing picture on '+k);
    const w=Number(box.width);
    if(doc().documentElement.scrollWidth>w+1)problems.push(k+' '+(n+1));
    for(const b of doc().querySelectorAll('button:not(.gf-moving),input')){
@@ -52,7 +77,7 @@ run.onclick=async()=>{
  try{
   const loaded=new Promise(r=>box.addEventListener('load',r,{once:true}));reload();await loaded;
   if(Number(box.width)<=320){hit('book');hit('tab:prefs');hit('big');hit('close')}
-  check('Cover');hit('new');hit('opening');
+  check('Cover');hit('new');check('Opening','a0');hit('opening');
   const prev=q(a('replay')).textContent;
   hit('book');hit('tab:prefs');hit('reduce');expect(q(a('replay')).textContent!==prev,'Film text did not update');hit('reduce');hit('close');hit('afterFilm');
   for(n=0;n<32;n++){
@@ -97,18 +122,27 @@ run.onclick=async()=>{
    }
    check('Result');hit('afterResult');pass++;
    if(n===1)hit('afterFilm');
-   if(n%2&&n<31){check('Decision');hit('decision:'+(strategy==='mix'?((n>>1)%2):strategy==='guide'?1:0));hit('move')}
-   if(n%4===3){hit('answer:'+([1,0,2,1,0,2,1,0][n>>2]));hit('continue');if(n===15||n===23)hit('afterFilm')}
+   if(n%2&&n<31){
+    check('Decision');const answer=strategy==='mix'?((n>>1)%2):strategy==='guide'?1:0;
+    hit('decision:'+answer);check('Outcome',choices[n>>1].slice(2*answer,2*answer+2));hit('move')
+   }
+   if(n%4===3){check('Question');hit('answer:'+([1,0,2,1,0,2,1,0][n>>2]));check('Recap');hit('continue');if(n===15||n===23)hit('afterFilm')}
    await wait(15)
   }
   check('Final choices');
-  for(let i=0;i<3;i++){hit('plan:'+i);check('Final');endings.push(q('h1').textContent);if(i!==2)hit('chooseAgain')}
+  for(let i=0;i<3;i++){hit('plan:'+i);check('Final',({mix:['j0','j2','k1'],cover:['j1','j2','k0'],guide:['j0','j3','k0']})[strategy][i]);endings.push(q('h1').textContent);if(i!==2)hit('chooseAgain')}
   hit('book');hit('tab:album');hit('album:31');hit('tab:album');hit('close');
   expect(q('#final-count').textContent.includes('32 street details'),'Ending summary out of date');
   hit('home');check('Saved title');hit('resume');hit('endings');hit('restart');hit('new');hit('book');hit('tab:album');hit('endings');
   expect(!q(a('chooseAgain'))&&doc().querySelectorAll('[data-a^="memory:"]').length===3,'Album lost or bypassed the new story');
   hit('close');hit('book');hit('tab:prefs');hit('home');
-  log.textContent=pass+'/32 missions passed at '+sz.value+' · '+steps+' actions · '+assertions+' regression checks · Overflow '+(problems.join(', ')||'none')+' · '+endings.join(' / ');
+  log.textContent='Loading the artwork…';
+  await Promise.all([...('abcdefghijklmnopqr'.split('')),'cast','cover','faces'].map(async file=>{
+   const pic=new Image();pic.src='./'+file+'.webp';await pic.decode();
+   expect(file.length>1?pic.naturalWidth>0:pic.naturalWidth===1536&&pic.naturalHeight===1024,'Broken artwork '+file);
+  }));
+  proof.hidden=false;
+  log.textContent=pass+'/32 missions passed at '+sz.value+' · '+steps+' actions · '+assertions+' checks · '+scenes.childElementCount+' illustrated scenes · '+pictures.size+' distinct panels · Overflow '+(problems.join(', ')||'none')+' · '+endings.join(' / ');
  }catch(e){log.textContent='Stopped at '+(n<32?'mission '+(n+1):'the ending')+' · '+e.message+' · '+pass+' passed. Overflow '+problems.join(', ')}
  run.disabled=false;sz.disabled=false;
 };

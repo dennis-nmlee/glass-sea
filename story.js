@@ -190,9 +190,9 @@ const jobs = [
     "shade",
     3,
     "A queue for nothing",
-    "Beside the egg waffle stall is a shop that sells bathroom taps. It’s shut. Sol asks six passers-by to queue outside it for ten minutes. Nobody has seen a dragonfly there all morning.",
+    "Benny has a second egg waffle stall here in Sheung Wan. The shop next door sells bathroom taps. It’s shut. Sol asks six passers-by to queue outside it for ten minutes. Nobody has seen a dragonfly there all morning.",
     "Set up parasols for the real customers buying waffles. I’ll get my six to line up next door and look interested.",
-    "At six people the blue awning opens. A dragonfly dips towards it. A seventh person joins the queue and asks how long he’ll have to wait for egg waffles.",
+    "At six people the blue awning opens. A dragonfly dips towards it. A man in a red cap joins the queue and asks how long he’ll have to wait for egg waffles.",
     "The man at the back is still waiting when the owner arrives. He goes home with a catalogue of bathroom taps."],
   ["d2",
     "track",
@@ -200,7 +200,7 @@ const jobs = [
     "Watch the far side",
     "A visitor posts a photo. Within minutes three more people arrive, phones in hand. Rani lines up the times of the new photos with Kit’s flight video.",
     "Look for three dips on the same side of the street. Did those photographers see three different dragonflies?",
-    "Three photos of the dips. Three red dots on Benny’s map. The video shows one insect dipping three times. A woman with a pram follows the dots across the road. Another awning opens.",
+    "Three new dots appear among the old ones on Benny’s map. Kit zooms in on the street by the water. Her video shows one dragonfly dipping three times. A woman with a pram follows the dots across the road. Another awning opens.",
     "The map records where somebody stood with a phone. It has no idea how many animals were there."],
   ["d3",
     "strips",
@@ -248,7 +248,7 @@ const jobs = [
     "Before breakfast",
     "Fai’s brother sits by the window making replacement pinwheels. Fai has laid out his pictures of the back steps alongside Kit’s photos from Thursday.",
     "Kit sent me the pictures. I think I’ve seen one of yours up here. See that little nick? I’d check it myself if I could find my glasses.",
-    "The same spots and the same little nick. Fai took his photo at seven. Kit took hers at eight. It looks as if the amber dragonfly flew from these steps to your roof in less than an hour.",
+    "The same spots and the same little nick. Fai took his photo here at seven on Thursday. An hour later, Kit took hers on your roof. It looks like the same amber dragonfly.",
     "Fai doesn’t like butter in his pineapple bun. He’s been sliding the cold slabs into his brother’s bun for years. His brother thinks the café likes him."],
   ["f1",
     "strips",
@@ -310,8 +310,8 @@ const jobs = [
     "ferry",
     5,
     "The Sunday shipment",
-    "Sunday morning. Extra parasols for the island have arrived at the wrong pier. Teo offers one last trip before the walk. Some of the crates have to stay in Kowloon.",
-    "I’ll take these to Central and bring the rest back for the market. Get the weights right and I might even have time for breakfast.",
+    "Sunday morning. Extra parasols for the island have arrived at the wrong pier. Teo offers one last trip before the walk. The island and Kowloon orders are mixed up.",
+    "I’ll drop the island order in Central and bring the rest back for the market. Get the weights right and I might even have time for breakfast.",
     "Teo sends a picture from the island. The walkers there already have their parasols and pinwheels. Now he’s bringing the rest of the crates back to Kowloon.",
     "Teo opens his tin of Danish butter cookies. To his delight it actually contains cookies. His mother normally keeps her sewing kit in there."],
   ["h1",
@@ -326,7 +326,7 @@ const jobs = [
     "strips",
     1,
     "The last roll",
-    "You climb to the garden above the footbridge. Its glass roof reflects the sky. Bo takes the last roll of white tape from her bag.",
+    "Across the road from the side lane, you climb to the garden above the footbridge. Here’s another glass roof reflecting the sky. Bo takes the last roll of white tape from her bag.",
     "You take that end. I’ll hold this one. Tell me where to run the tape before I get down on my knees again.",
     "The bare reflection breaks into squares. A red dragonfly flies over the roof and on towards the trees. Kit gets a close-up. “Come back to your roof, Sam. There’s another one I want to show you.”",
     "Bo has kept a thumb’s length of white tape in her pocket. She uses it to fix the arm of her glasses."],
@@ -373,7 +373,7 @@ const forks = [
     "Kit tries on the yellow guide uniform. The student who gets the Sunday shift wants to frame the first dollar. It’s her first paid job."],
   ["The owner of the bathroom tap shop comes back. He’s heard about the queue. He wants to help.",
     "Fit a cover over his shop",
-    "The queue tries again under the new grid. Nobody sees a dip. The owner decides to leave it up.",
+    "The owner rolls out the checked awning by hand. One volunteer takes a photo of the other five, then gets back in line. Ten minutes with all six there. No dips. The grid stays.",
     "Put him in charge of the queue",
     "The owner asks the six volunteers for a head count. Sol has to sit down for a minute. She signs him up to lead a group."],
   ["Sol can borrow a poster board beside the tram stop. What should go on it?",
@@ -395,7 +395,7 @@ const forks = [
     "Bring back the old shade",
     "Bo copies the sunshade in the old photograph and trims it with the original flags. Fai can still tell you which lane was for beginners.",
     "Hand a flag to a swimmer",
-    "One of Fai’s former pupils tries out a flag on the steps. On Sunday she’ll stand here and direct walkers towards the market."],
+    "One of Fai’s former pupils tries out a flag on the steps. On Sunday she’ll use the flag to point walkers away from the garden gate."],
   ["Sol agrees to leave the pond off the map. There’s space for one more picture in tonight’s programme.",
     "Show how the white grid works",
     "Bo sends a photo of herself at work. A teacher sees the preview and puts the same pattern over the glass entrance to her kindergarten.",
@@ -413,7 +413,7 @@ const forks = [
     "A regular turns a parasol to shade Mrs Chan. On Sunday she’ll guide walkers to the tables with spare seats. Benny puts a pot of tea beside her chair."],
   ["One job left before the walk. Sol points to the side lane by the old steps. What should you do there?",
     "Cover the glass above the lane",
-    "The fitter runs a white grid over the glass. You can see the sky reflection break into squares.",
+    "The fitter tapes a white grid over the skylight in the side lane. Across the road, the footbridge is still shining.",
     "Put a guide at the turn",
     "The guide leads the last arrivals away from the lane to fold paper toys. Everyone wants to try the striped one."]
 ];
@@ -438,7 +438,7 @@ const reviews = [
   ["Why did the back wall catch your attention?",
     ["The first flights came from behind it.","A shop had mounted a camera there.","All the awnings faced it."],
     0,
-    "The pool was dry, yet the insects came over its back wall before any stalls opened. Something uphill was drawing them there."],
+    "The pool was dry, yet the insects came over its back wall before any stalls opened. What was on the other side of that wall?"],
   ["Why did Fai take down the same pinwheels he had made?",
     ["He wanted the pool to reopen before the walk.","He wanted people to pay for a closer look at the pond.","His photo brought visitors too close to the nursery."],
     2,
@@ -483,15 +483,15 @@ const endings = [
     "The tour pays for a week of swimming lessons. Then a photo of the pond goes online. On Monday you’re up there with Fai, putting a low fence around the reeds."],
   ["The pool opens again",
     "j3",
-    "Your guides take groups through the arcade one at a time. The steps stay quiet. Down in the dry pool Fai teaches the waiting children how to float by lying flat on a borrowed gym mat.",
+    "Your guides take groups through the arcade one at a time. The steps stay quiet. In the dry pool, Fai and the children lie on borrowed gym mats. “Arms out,” he tells them. “Imagine the water coming up over your ears.”",
     "A swimming teacher starts giving free lessons there every Saturday before taking the class to a real pool. Fai puts up the old opening hours. Underneath, in red pen, he adds “Bring socks.”"],
   ["The short loop",
     "k0",
-    "The two lines meet outside Benny’s. He hands you a waffle over the heads of the crowd. The whole row of blue awnings opens at once.",
+    "The two lines meet outside Benny’s. He grins and passes a bag of egg waffles across the counter. The whole row of blue awnings opens at once.",
     "You cut the walk short. A guest from yesterday’s wedding fair suggests starting the groups an hour apart. Sol hands him a pencil and puts him in charge of next year."],
   ["Two ways home",
     "k1",
-    "From the roof you see one red pinwheel turn left and another turn right. Both groups reach the shaded stops before a queue forms by the gate. Benny even gets a lunch break.",
+    "From the roof you see two groups carrying red pinwheels. One turns left at the corner building. The other turns right. Both groups reach the shaded stops before a queue forms by the gate. Benny even gets a lunch break.",
     "Next summer you find a child waiting on your stairs. She’s brought a paper pinwheel and a jar with an empty brown skin inside. “I let it fly away,” she says. “Can you help me find out where it went?”"]
 ];
 
@@ -510,7 +510,7 @@ const notes = [
   "Wet and dry surfaces can both give strong reflections. Our filter is a simplified meter. A large drop alone cannot tell you where water is.",
   "Young dragonflies grow up in water. They climb out and shed a final skin when they’re ready to fly. An empty skin stuck to a reed is a clue that one grew up here.",
   "A false pond can be an ecological trap. An insect may choose it because it looks right, even though its young cannot survive there.",
-  "Hong Kong has real dragonfly habitats. The bathhouse, crowd sensors, walk and trail of awnings in this story are fictional."
+  "Hong Kong has real dragonfly habitats. The old swimming pool, crowd sensors, walk and trail of awnings in this story are fictional."
 ];
 
 const returns = {
@@ -567,7 +567,7 @@ const returns = {
   "24": [
     10,
     "Fai sends a photo of the flags over the entrance. One of his old pupils recognises the colours of her lane.",
-    "The swimmer sends a photo from her practice round. Two tour groups have already followed her flag towards the market."
+    "The swimmer sends a photo from her practice round. Two tour groups have already followed her flag away from the garden gate."
   ],
   "26": [
     11,

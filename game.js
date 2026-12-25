@@ -93,13 +93,18 @@ const photoPlace={
  p0:['Benny’s photo map','相片地圖'],i1:['Photo comparison','相片'],n2:['Tsim Sha Tsui','尖沙咀'],n1:['Victoria Harbour','維多利亞港'],c1:['Tsim Sha Tsui','尖沙咀'],g0:['Victoria Harbour','維多利亞港'],o2:['Kowloon City','九龍城'],
  b1:['Pei Ho Street','北河街'],e3:['The old pool','舊泳池'],j3:['The old pool','舊泳池'],j2:['The hillside gate','山門']
 };
+// The last three dots on the original map, enlarged from the same illustration.
+const insetMap=()=>'<g fill="none" stroke="#063b51" stroke-width="5"><path d="M317 279L356 302M317 342L354 349" stroke="#fffdf0" stroke-width="8"/><path d="M317 279L356 302M317 342L354 349" stroke-width="3"/><rect x="356" y="303" width="28" height="44" rx="12" stroke-width="3"/><rect x="137" y="201" width="186" height="186" rx="5" fill="#fffdf0"/><svg x="146" y="210" width="168" height="168" viewBox="348 305 42 42" overflow="hidden"><image href="'+asset('p')+'" width="1536" height="1024"/></svg></g>';
 function picture(k){
+ const near=k==='p0'&&s?.n===14;
  const f=k[0],j=Number(k[1]),x=(j%2)*768+9,y=(j>1?512:0)+9;
- return '<span class="illustration" data-picture="'+k+'"><svg role="img" aria-label="'+files[f][j]+'" viewBox="'+x+' '+y+' 750 494" preserveAspectRatio="xMidYMid slice"><image href="'+asset(f)+'" width="1536" height="1024" preserveAspectRatio="none"/></svg></span>';
+ return '<span class="illustration" data-picture="'+k+'"><svg role="img" aria-label="'+(near?'The three newest red dots enlarged on Benny’s map':files[f][j])+'" viewBox="'+x+' '+y+' 750 494" preserveAspectRatio="xMidYMid slice"><image href="'+asset(f)+'" width="1536" height="1024" preserveAspectRatio="none"/>'+(near?insetMap():'')+'</svg></span>';
 }
 function art(k,detail=false,place=null){
  let c=chapters[chapter()],loc=place||photoPlace[k]||[c[1],c[2]];
- return '<div class="visual" data-scene="'+k+'">'+picture(k)+'<button class="photo-open" aria-label="See full picture" data-a="zoom:'+k+'"></button><div class="location"><b>'+loc[1]+'</b><small>'+loc[0]+'</small></div>'+(detail?btn('detail','<b>+</b> '+(s.seen.includes(s.n)?'Read again':'Look closer'),'more row'):'')+'</div>';
+ const wide=['k0','k1','j0','j1','j2','j3','l1','l2','r1','n3','p0','m2','n0','k2','l3','q1','p3'].includes(k);
+ const surround=wide?' style="--print:url('+asset(k[0])+');--crop:'+(+k[1]%2?99:1)+'% '+(+k[1]>1?99:1)+'%"':'';
+ return '<div class="visual'+(wide?' panorama':'')+'" data-scene="'+k+'"'+surround+'>'+picture(k)+'<button class="photo-open" aria-label="See full picture" data-a="zoom:'+k+'"></button><div class="location"><b>'+loc[1]+'</b><small>'+loc[0]+'</small></div>'+(detail?btn('detail','<b>+</b> '+(s.seen.includes(s.n)?'Read again':'Look closer'),'more row'):'')+'</div>';
 }
 const count=(n,word)=>n+' '+word+(n===1?'':'s');
 const targets='The market needs 9 extra covers. The uphill walk needs 9 guides. Two shorter walks need 6 of each.';
@@ -173,7 +178,7 @@ function result(){
 function fork(){
  let idx=Math.floor(s.n/2),[q,a,,b]=forks[idx];
  layout(art(shotsFor.decision[idx]),head('Your call · '+(idx+1)+' of 15',idx===0?'Sunday’s walk':idx===14?'Your last choice':'What will you do?')+
- (idx===0?para('Sol, who runs the walk, calls while you’re still on the roof. “You know these streets, Sam. Will you help me pick the last stretch? I can send people to guide the walkers or get some extra glass covered.”')+small('You get 15 choices. Each adds a covered stop or a guide for Sunday. Repairs you make during missions are already in the plan.'): '')+
+ (idx===0?para('Sol, who runs the walk, calls while you’re still on the roof. “You know these streets, Sam. Will you help me pick the last stretch? I can send people to guide the walkers or get some extra glass covered.”')+small('You get 15 choices. Each extra stop you cover frees up a roll of cloth for the last stretch. Each volunteer you recruit frees up a guide. The repairs in your missions are already in the plan.'): '')+
  para(q)+badges()+small(targets)+
  '<div class="act">'+choose('decision:0',a,'Cover one more Sunday stop')+choose('decision:1',b,'One more Sunday guide')+'</div>');
 }
@@ -321,7 +326,7 @@ function action(e){
  case 'book':book(page==='home'?'guide':'notes');break;
  case 'tab':book(v);break;
  case 'chapter':chapterNotes(i);break;
- case 'zoom':modal(files[v[0]][v[1]],'<div class="photo">'+picture(v)+'</div>'+btn('close','Back','little'));break;
+ case 'zoom':modal(v==='p0'&&s?.n===14?'Three new sightings':files[v[0]][v[1]],'<div class="photo">'+picture(v)+'</div>'+btn('close','Back','little'));break;
  case 'detail':inspect(s.n);break;
  case 'album':inspect(i,true);break;
  case 'close':shut();break;

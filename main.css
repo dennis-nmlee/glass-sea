@@ -245,3 +245,22 @@ body.big .note h3,body.big .small{overflow-wrap:anywhere}
  .visual:after{background:linear-gradient(#07273c30,transparent 33%,transparent 69%,#021f34b0)}
 }
 
+
+/* In some pictures the action happens at both edges of the frame. */
+@media(min-width:860px){
+  .wrap .visual.panorama:before {
+    content:"";position:absolute;inset:-6%;background:var(--print) var(--crop) / 204% 204% no-repeat;
+    filter:blur(22px) saturate(.85) brightness(.85);pointer-events:none
+  }
+  .wrap .panorama>.illustration {
+    inset:0 6% 0 0;margin:auto;width:min(88%,101svh);height:min(29.561vw,66.525svh);
+    box-shadow:0 0 0 5px var(--cream),0 12px 32px #061d3766
+  }
+  .wrap .panorama>.illustration>svg{width:100%;height:100%;top:50%;left:50%;transform:translate(-50%,-50%)}
+}
+@media(max-width:859px) and (min-height:501px){
+  .wrap:not(.playing) .visual.panorama{height:clamp(216px,70vw,480px)}
+}
+@media(max-width:859px) and (max-height:500px){
+  .wrap:not(.playing) .visual.panorama{height:46vw}
+}

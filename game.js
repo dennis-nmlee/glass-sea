@@ -121,13 +121,14 @@ function soundPanel(){
  if(!audio)return small('Sound is unavailable. You can still play.');
  const slider=(id,label)=>'<div class="volume"><label for="vol-'+id+'">'+label+' <span id="pct-'+id+'">'+pref[id]+'%</span></label><input type="range" id="vol-'+id+'" data-volume="'+id+'" min="0" max="100" step="5" value="'+pref[id]+'" '+(pref.muted?'disabled':'')+'></div>';
  return '<section class="mix"><div class="switch"><strong>Sound</strong>'+btn('mute',silent()?'Turn sound on':'Mute all','little')+'</div>'+slider('music','Music')+slider('effects','Sound effects')+
- '<p id="playing" class="small" role="status"></p><div class="listen">'+(page==='home'?btn('listen','Play music','little'):page!=='end'?btn('skip','Next track','little'):'')+btn('sample','Test sound effects','little')+'</div></section>';
+ '<p id="playing" class="small" role="status"></p><div class="listen">'+(page==='home'?btn('listen','Play music','little'):page!=='end'?btn('skip','Next track','little'):'')+btn('sample','Test sound effects','little')+btn('recover','Restart sound','little')+'</div></section>';
 }
 function showTrack(){
  const note=el('playing');
  if(!note||!audio||!sheet.open)return;
  const x=audio.status();
- const msg=silent()?'Sound is off.':x.state==='unavailable'?'This browser can’t play sound.':x.issue?'Some sound didn’t load. Check your connection and try again.':!pref.music?'Music is off.':x.loading?'Loading music…':x.title?'Now playing · '+x.title:page==='home'?'Music starts when you play.':page==='end'?'The music has finished.':'A short pause in the music.';
+ const msg=silent()?'Sound is off.':x.state==='unavailable'?'Sound could not start. Tap Restart sound.':x.issue?'Check your connection and tap Restart sound.':!pref.music?'Music is off.':x.state!=='running'&&x.state!=='idle'?'Sound paused. Tap Restart sound.':x.loading?'Loading music…':x.title?'Now playing · '+x.title:page==='home'?'Music starts when you play.':page==='end'?'The music has finished.':'A short pause in the music.';
+ sheet.querySelector('[data-a="recover"]').textContent=silent()||!pref.music?'Play music now':'Restart sound';
  if(note.textContent!==msg)note.textContent=msg;
  const sample=sheet.querySelector('[data-a="sample"]'),listen=sheet.querySelector('[data-a="listen"]');
  if(sample){
@@ -335,7 +336,7 @@ function action(e){
  const target=e.target.closest('button[data-a]');if(!target||target.disabled)return;
  if(page==='play'&&s.stage==='result'){paint();return}
  const [a,v]=target.dataset.a.split(':'),i=Number(v);
- if(e.isTrusted&&audio){
+ if(e.isTrusted&&audio&&a!=='recover'){
    audio.unlock();
    if(['book','tab','chapter','briefing','album','detail','endings','memory'].includes(a))audio.cue('paper',.62);
    if(a==='zoom')audio.cue('shutter',.78);
@@ -346,6 +347,12 @@ function action(e){
  }
  switch(a){
  case 'audio':book('prefs');break;
+ case 'recover':{
+   if(!e.isTrusted)break;
+   pref.muted=false;
+   if(!pref.music)pref.music=60;
+   audio.restart(pref.music,pref.effects);applyLevels();book('prefs');
+   sheet.querySelector('[data-a="recover"]').focus({preventScroll:true});break}
  case 'listen':if(audio.status().music||audio.status().loading)audio.scene('home');else audio.preview();showTrack();break;
  case 'skip':audio.nextPiece();showTrack();break;
  case 'sample':audio.cue('shutter');break;

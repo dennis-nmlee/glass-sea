@@ -18,12 +18,12 @@ figcaption{padding:14px;line-height:1.45}figcaption b{color:#ac301c;display:bloc
 <button id="run">Test 32 missions</button><button id="refresh">Start fresh</button>
 <a href="sound-check.html">Check sound</a> <a href="./">Open game</a></div>
 <output id="log">Play inside the frame without changing your saved game. Or run a scripted test of all 32 missions.</output>
-<iframe title="Game under test" id="frame" width="390" height="844" src="./index.html?practice=1&amp;edition=10"></iframe>
+<iframe title="Game under test" id="frame" width="390" height="844" src="./index.html?practice=1&amp;edition=11"></iframe>
 <details id="proof" hidden><summary>Review the pictures and text from this run · Contains spoilers</summary><div id="scenes"></div></details>
 <script>
 const box=document.getElementById('frame'),sz=document.getElementById('sz'),log=document.getElementById('log'),run=document.getElementById('run');
 sz.onchange=()=>{let [w,h]=sz.value.split(' × ');box.width=w;box.height=h};
-const reload=()=>box.src='./index.html?practice=1&edition=10';
+const reload=()=>box.src='./index.html?practice=1&edition=11';
 document.getElementById('refresh').onclick=()=>{if(!run.disabled){reload();log.textContent='Starting a fresh run. Your real game is untouched.'}};
 run.onclick=async()=>{
  run.disabled=true;sz.disabled=true;
@@ -92,7 +92,7 @@ run.onclick=async()=>{
   const loaded=new Promise(r=>box.addEventListener('load',r,{once:true}));reload();await loaded;
   if(Number(box.width)<=320){hit('book');hit('tab:prefs');hit('big');hit('close')}
   check('Cover');hit('audio');
-  expect(q(a('listen'))&&q('#vol-music').value==='60'&&q('#vol-effects').value==='75','Sound controls missing');
+  expect(q(a('listen'))&&q(a('recover'))&&q('#vol-music').value==='60'&&q('#vol-effects').value==='75','Sound controls missing');
   check('Cover');hit('mute');expect(q('#vol-music').disabled&&q('#vol-effects').disabled,'Mute failed');hit('mute');hit('close');
   hit('new');check('Opening','a0');hit('audio');check('Opening','a0');expect(q(a('skip'))&&!q('#vol-music').disabled,'Music controls unavailable');hit('close');hit('opening');
   const prev=q(a('replay')).textContent;

@@ -1,0 +1,36 @@
+.ss-stop,.ss-roster summary,.ss-book summary{cursor:pointer;padding:11px 10px;min-height:44px;font-size:15px;line-height:1.34;color:var(--teal);font-weight:bold;background:#e4f0ed}
+.ss-stop,.ss-roster summary{display:flex;justify-content:space-between;gap:4px;align-items:center;flex-wrap:wrap;list-style:none}
+.ss-roster summary::-webkit-details-marker{display:none}
+.ss-roster summary b:before{content:'+ ';color:var(--red)}
+.ss-roster [open] summary b:before{content:'− '}
+.ss-roster summary span{font-size:14px;color:var(--ink);font-weight:500}
+.ss-stop{color:var(--ink);font-size:14px;min-height:35px;border-bottom:1px solid var(--line);padding:7px 10px;cursor:auto;background:#fffdf7}
+.ss-stop span{color:var(--teal)}
+.ss-roster details+details{margin-top:3px}
+.ss-roster p,.ss-book p{padding:8px 10px}
+.ss-book h3{margin:12px 10px 0}
+.ss-roster summary,.ss-book summary{border-left:3px solid var(--teal)}
+.ss-map{display:block;max-width:460px;width:100%;max-height:265px;align-self:center;border-bottom:3px solid var(--ink)}
+.ss-map text{paint-order:stroke}
+.ss-map .walker{animation:ss-walk 2.8s cubic-bezier(.23,.3,.37,1) backwards}
+.ss-map .walk-path{animation:ss-dash 1.2s linear 3}
+@keyframes ss-walk{from{offset-distance:0}to{offset-distance:var(--to)}}
+@keyframes ss-dash{from{stroke-dashoffset:20}}
+.ss-survey{background:#e4f0ed;padding:14px;display:grid;gap:8px;border-top:3px solid var(--teal)}
+.ss-survey .small{color:#284e5a;font-size:15px}
+.ss-survey table{font-size:15px;width:100%;border-collapse:collapse;text-align:left}
+.ss-survey td,.ss-survey th{padding:5px 0;border-bottom:1px solid #b3ccc8}
+.ss-survey td{width:34%;font-weight:bold}
+.ss-survey td i{font-style:normal;color:#ba411f;font-size:10px;letter-spacing:1px;padding:0 3px;vertical-align:2px}
+.ss-ledger{margin:0;background:#f7ebcc;padding:12px 15px;font-size:16px;line-height:1.4;border-left:3px solid var(--red)}
+.ss-ledger strong{display:block;margin-bottom:4px}
+body.big :is(.ss-ledger,.ss-survey .small,.ss-stop,.ss-roster summary,.ss-book summary){font-size:18px}
+.wrap.livewalk .panel{gap:12px}
+.wrap.livewalk .copy{font-size:clamp(17px,1.4vw,21px)}
+body.big .wrap.livewalk .copy{font-size:21px}
+.wrap.livewalk h1,.wrap.explain h1{font-size:clamp(32px,4vw,54px)}
+@media(max-width:859px){.wrap.livewalk .visual{height:clamp(123px,21svh,200px)}.wrap.livewalk .location{bottom:13%}.livewalk .location b{display:none}.livewalk .panel{padding-top:6px}.livewalk .kicker{letter-spacing:.06em}}
+@media(max-width:372px){.ss-survey td i{display:none}.ss-survey th{font-size:13px}.ss-ledger{padding:11px}.ss-roster summary{padding:9px 7px}}
+@media(prefers-reduced-motion:reduce){.ss-map *{animation:none!important}}
+.ss-replays{display:grid;gap:6px;margin-top:7px}
+#practice-ob .ob h1{font-size:30px}

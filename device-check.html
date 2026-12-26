@@ -18,12 +18,12 @@ figcaption{padding:14px;line-height:1.45}figcaption b{color:#ac301c;display:bloc
 <button id="run">Test 32 missions</button><button id="refresh">Start fresh</button>
 <a href="sound-check.html">Check sound</a> <a href="./">Open game</a></div>
 <output id="log">Play inside the frame without changing your saved game. Or run a scripted test of all 32 missions.</output>
-<iframe title="Game under test" id="frame" width="390" height="844" src="./index.html?practice=1&amp;edition=11"></iframe>
+<iframe title="Game under test" id="frame" width="390" height="844" src="./index.html?practice=1&amp;edition=12"></iframe>
 <details id="proof" hidden><summary>Review the pictures and text from this run · Contains spoilers</summary><div id="scenes"></div></details>
 <script>
 const box=document.getElementById('frame'),sz=document.getElementById('sz'),log=document.getElementById('log'),run=document.getElementById('run');
 sz.onchange=()=>{let [w,h]=sz.value.split(' × ');box.width=w;box.height=h};
-const reload=()=>box.src='./index.html?practice=1&edition=11';
+const reload=()=>box.src='./index.html?practice=1&edition=12';
 document.getElementById('refresh').onclick=()=>{if(!run.disabled){reload();log.textContent='Starting a fresh run. Your real game is untouched.'}};
 run.onclick=async()=>{
  run.disabled=true;sz.disabled=true;
@@ -140,6 +140,14 @@ run.onclick=async()=>{
    check('Result');
    if(n===14){hit('zoom:p0');expect(q('dialog[open] svg svg image'),'Close-up missing in full picture');hit('close')}
    hit('afterResult');pass++;
+   const fieldKeys={7:1,14:0,24:1,28:0};
+   if((n+1) in fieldKeys){
+     const ob=k=>'[data-ob="'+k+'"]',right=fieldKeys[n+1];
+     check('Field test',sequence.Result[n]);tap(ob('try'));
+     tap(ob('before'));tap(ob('after'));tap(ob(1-right));
+     expect(q(ob(1-right)).disabled,'Wrong field answer was not marked');
+     tap(ob(right));check('Field evidence',sequence.Result[n]);tap(ob('done'));
+   }
    if(n===1)hit('afterFilm');
    if(n%2&&n<31){
     check('Decision');const answer=strategy==='mix'?((n>>1)%2):strategy==='guide'?1:0;
@@ -149,13 +157,27 @@ run.onclick=async()=>{
    await wait(15)
   }
   check('Final choices');
-  for(let i=0;i<3;i++){hit('plan:'+i);check('Final',({mix:['j0','j2','k1'],cover:['j1','j2','k0'],guide:['j0','j3','k0']})[strategy][i]);endings.push(q('h1').textContent);if(i!==2)hit('chooseAgain')}
+  expect(!q('.plan .card-list').textContent.includes('Ready.'),'Route gave away outcome');
+  for(let i=0;i<3;i++){
+   for(const success of [0,1]){
+    hit('plan:'+i);
+    for(const k of [0,1]){
+     check('Sunday call');tap('.ss-book summary');expect(q('.ss-book[open] p'),'Missing field note');
+     const best=[[1,0],[0,1],[1,0]][i][k];
+     hit('respond:'+(success?best:1-best));
+     expect(q('.ss-map'),'No route map');check('Walk');hit('dispatch');
+    }
+    const panel=['j0','j1','j2','j3','k0','k1'][i*2+success];check('Final',panel);
+    expect(q('.ss-survey tbody').rows.length===2,'Egg check missing');
+    endings.push(q('h1').textContent);if(i!==2||!success)hit('chooseAgain')
+   }
+  }
   hit('book');hit('tab:album');hit('album:31');check('Photo',sequence.Story[31]);
   scenes.insertBefore(scenes.lastElementChild,Array.from(scenes.children).find(f=>f.querySelector('b').textContent.startsWith('M32 · Result')));
   hit('tab:album');hit('close');
   expect(q('#final-count').textContent.includes('32 street details'),'Ending summary out of date');
   hit('home');check('Saved title');hit('resume');hit('endings');hit('restart');hit('new');hit('book');hit('tab:album');hit('endings');
-  expect(!q(a('chooseAgain'))&&doc().querySelectorAll('[data-a^="memory:"]').length===3,'Album lost or bypassed the new story');
+  expect(!q(a('chooseAgain'))&&doc().querySelectorAll('[data-a^="memory:"]').length===6,'Album lost or bypassed the new story');
   hit('close');hit('book');hit('tab:prefs');hit('home');
   log.textContent='Loading the artwork…';
   await Promise.all([...('abcdefghijklmnopqr'.split('')),'cast','cover','faces'].map(async file=>{
@@ -163,7 +185,7 @@ run.onclick=async()=>{
    expect(file.length>1?pic.naturalWidth>0:pic.naturalWidth===1536&&pic.naturalHeight===1024,'Broken artwork '+file);
   }));
   proof.hidden=false;
-  log.textContent=pass+'/32 missions passed at '+sz.value+' · '+steps+' actions · '+assertions+' checks · '+scenes.childElementCount+' illustrated scenes · '+pictures.size+' distinct panels · Overflow '+(problems.join(', ')||'none')+' · '+endings.join(' / ');
+  log.textContent=pass+'/32 missions passed at '+sz.value+' · '+steps+' actions · '+assertions+' checks · '+scenes.childElementCount+' illustrated scenes · '+pictures.size+' distinct panels · Overflow '+(problems.join(', ')||'none')+' · 4 field tests · '+endings.length+' endings · '+endings.join(' / ');
  }catch(e){log.textContent='Stopped at '+(n<32?'mission '+(n+1):'the ending')+' · '+e.message+' · '+pass+' passed. Overflow '+problems.join(', ')}
  run.disabled=false;sz.disabled=false;
 };

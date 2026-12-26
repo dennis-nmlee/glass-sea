@@ -11,7 +11,7 @@ function read(k,def){
  try{return JSON.parse(raw)}catch{if(k===KEY)damaged=true;return def}
 }
 function write(k,v){if(practice)return;try{localStorage.setItem(k,JSON.stringify(v))}catch{persist=false}}
-const fresh=()=>({stage:'intro',n:0,team:[0,2],teams:[],forks:[],wins:[],seen:[],answers:[],plan:-1});
+const fresh=()=>({stage:'intro',n:0,team:[0,2],teams:[],forks:[],wins:[],seen:[],answers:[],plan:-1,tests:{},moves:[]});
 const index=(i,n)=>Number.isInteger(i)&&i>=0&&i<n;
 const indices=(a,n)=>Array.isArray(a)&&a.every(i=>index(i,n));
 const unique=a=>[...new Set(a)];
@@ -19,20 +19,32 @@ const crew=a=>indices(a,4)&&a.length<=2&&a.length===unique(a).length;
 function valid(x){
  if(!x||!index(x.n,jobs.length))return false;
  const {stage:t,n}=x;
- const scenes=['intro','film','team','mission','play','result','fork','response','review','reviewDone','plan','end'];
+ const scenes=['intro','film','team','mission','play','result','test','fork','response','review','reviewDone','plan','radio','reaction','end'];
  if(!scenes.includes(t)||!crew(x.team)||!Array.isArray(x.teams)||!x.teams.every(crew)||
    !indices(x.forks,2)||!indices(x.seen,n+1)||!Array.isArray(x.wins)||!x.wins.every(w=>w==='you'||w==='crew')||
    !Array.isArray(x.answers)||!x.answers.every(a=>a===true))return false;
  if(t==='intro'&&n!==0||t==='film'&&![0,1,15,23].includes(n)||t==='team'&&n%4!==0)return false;
- if((t==='plan'||t==='end')&&n!==31||t==='end'&&!index(x.plan,plans.length))return false;
+ if(t==='test'&&!window.observations(n+1))return false;
+ if(['plan','radio','reaction','end'].includes(t)&&n!==31)return false;
+ if(['radio','reaction','end'].includes(t)&&!index(x.plan,plans.length))return false;
+ if(x.moves!==undefined&&(!indices(x.moves,2)||x.moves.length>2))return false;
+ if(t==='radio'&&!index(x.moves?.length,2)||t==='reaction'&&![1,2].includes(x.moves?.length))return false;
+ if(x.tests!=null&&(typeof x.tests!=='object'||Array.isArray(x.tests)||!Object.keys(x.tests).every(m=>window.observations(+m)&&typeof x.tests[m]==='boolean')))return false;
  if((t==='fork'||t==='response')&&(!(n%2)||n===31))return false;
  if((t==='review'||t==='reviewDone')&&n%4!==3)return false;
- const solved=['result','fork','response','review','reviewDone','plan','end'].includes(t)||t==='film'&&n!==0;
- const decided=['response','review','reviewDone','plan','end'].includes(t)||t==='film'&&n>1;
+ const solved=['result','test','fork','response','review','reviewDone','plan','radio','reaction','end'].includes(t)||t==='film'&&n!==0;
+ const decided=['response','review','reviewDone','plan','radio','reaction','end'].includes(t)||t==='film'&&n>1;
  return x.wins.length===n+Number(solved)&&x.forks.length===Math.min(15,Math.floor(n/2)+Number(decided));
 }
 let s=read(KEY,null);
 if(s!==null&&!valid(s)){s=null;damaged=true}
+if(s){
+ // Pre-update saves have no field-test or live-call records. Keep their album,
+ // but let Sunday players make the new decisions rather than fabricating a result.
+ if(!s.moves&&s.n>0)s.updated=true;
+ s.tests??={};s.moves??=[];
+ if(s.stage==='end'&&s.moves.length!==2){s.stage='plan';s.plan=-1;s.moves=[];write(KEY,s)}
+}
 const prefs=read(prefsKey,{})||{};
 const earned=a=>Array.isArray(a)?a.filter(i=>index(i,endings.length)):[];
 const audio=window.seaSound;
@@ -47,7 +59,7 @@ apply();savePrefs();audio?.set(pref.muted?0:pref.music,pref.muted?0:pref.effects
 const asset=name=>window.artPath+name+'.webp';
 const num=n=>String(n).padStart(2,'0'), chapter=()=>Math.floor(s.n/4),people=i=>chapters[i][5]||[0,1,2,3];
 const name=i=>cast[i][0].split(' ')[0], done=()=>s?.wins.length||0, totals=()=>[s.forks.filter(v=>v===0).length,s.forks.filter(v=>v===1).length];
-const endIndex=i=>2*i+(totals().every((v,k)=>v>=plans[i][k+2])?1:0);
+const endIndex=()=>Sunday.ending(s);
 const arrow='<svg viewBox="0 0 30 20" fill="none" aria-hidden="true"><path d="M0 10h27M18 1l9 9-9 9" stroke="currentColor" stroke-width="2.1"/></svg>';
 const mark='<svg class="symbol" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" fill="#e44626"/><g fill="#fff9ed">'+[0,90,180,270].map(a=>'<path d="M24 24 L15 7 Q36 10 24 24Z" transform="rotate('+a+' 24 24)"/>').join('')+'<circle cx="24" cy="24" r="2"/></g></svg>';
 const silent=()=>pref.muted||!(pref.music||pref.effects);
@@ -106,14 +118,14 @@ function picture(k){
  return '<span class="illustration" data-picture="'+k+'"><svg role="img" aria-label="'+(near?'The three newest red dots enlarged on Benny’s map':files[f][j])+'" viewBox="'+x+' '+y+' 750 494" preserveAspectRatio="xMidYMid slice"><image href="'+asset(f)+'" width="1536" height="1024" preserveAspectRatio="none"/>'+(near?insetMap():'')+'</svg></span>';
 }
 function art(k,detail=false,place=null){
- let c=chapters[chapter()],loc=place||photoPlace[k]||[c[1],c[2]];
+ let c=chapters[chapter()],loc=place||(s.n===31&&k==='a0'?['Market roof','街市天台']:chapter()===6&&['g1','g2','g3','r2'].includes(k)?['Kowloon City','九龍城']:photoPlace[k]||[c[1],c[2]]);
  const wide=['k0','k1','j0','j1','j2','j3','l1','l2','r1','n3','p0','m2','n0','k2','l3','q1','p3'].includes(k);
  const surround=wide?' style="--print:url('+asset(k[0])+');--crop:'+(+k[1]%2?99:1)+'% '+(+k[1]>1?99:1)+'%"':'';
  return '<div class="visual'+(wide?' panorama':'')+'" data-scene="'+k+'"'+surround+'>'+picture(k)+'<button class="photo-open" aria-label="See full picture" data-a="zoom:'+k+'"></button><div class="location"><b>'+loc[1]+'</b><small>'+loc[0]+'</small></div>'+(detail?btn('detail','<b>+</b> '+(s.seen.includes(s.n)?'Read again':'Look closer'),'more row'):'')+'</div>';
 }
 const count=(n,word)=>n+' '+word+(n===1?'':'s');
-const targets='For the market route, you need 9 extra covers. For the uphill route, you need 9 guides. To split the crowd, you need 6 of each.';
-function badges(up=-1){const t=totals();return '<div class="badges">'+[t[0]===1?'extra cover':'extra covers',t[1]===1?'Sunday guide':'Sunday guides'].map((x,i)=>'<span class="'+(i===up?'up':'')+'"><b>'+t[i]+'</b> '+x+'</span>').join('')+'</div>'}
+const targets='Cover busy stalls, guide people past the hill and mix both on the walk from the ferry.';
+function badges(up=-1){const t=totals();return '<div class="badges">'+[t[0]===1?'covered stop':'covered stops',t[1]===1?'guided stop':'guided stops'].map((x,i)=>'<span class="'+(i===up?'up':'')+'"><b>'+t[i]+'</b> '+x+'</span>').join('')+'</div>'}
 const tipKinds={strips:'lays the first strip',shade:'sets the first parasol',ferry:'loads the first crate',route:'finds two extra moves',film:'puts a clip in place',track:'counts the dips',polar:'shows how much the light drops',loupe:'marks the wing details'};
 function ally(type){return s.team.find(i=>cast[i].slice(3).includes(type))}
 let soundTimer;
@@ -164,11 +176,11 @@ function layout(visual,html,cl=''){
 function home(){
  page='home';audio?.scene('home');
  host.innerHTML='<section class="poster">'+nav(true)+'<div class="cover"></div><div class="intro"><div class="kicker">Hong Kong &nbsp; 2034</div><h1>The Glass <i>Sea</i></h1>'+
- next(s?'resume':'new',s?(s.stage==='end'?'View your ending':'Continue · Chapter '+(chapter()+1)):'Begin the story',small(saveNotice()||(s?(s.stage==='end'?'Your ending is saved here.':chapters[chapter()][0]+' · '+done()+' of 32 missions'):'A rooftop mystery &nbsp; / &nbsp; About an hour')))+'</div></section>';
+ next(s?'resume':'new',s?(s.stage==='end'?'View your ending':s.stage==='plan'?'Plan Sunday’s walk':'Continue · Chapter '+(chapter()+1)):'Begin the story',small(saveNotice()||(s?(s.stage==='end'?'Your ending is saved here.':s.updated?'Your progress is saved. New field tests in the notebook.':chapters[chapter()][0]+' · '+done()+' of 32 missions'):'A rooftop mystery · 8 chapters · About an hour')))+'</div></section>';
 }
 const intro=()=>layout(art('a0'),head('Hong Kong · June 2034','Breakfast on the roof')+
  para('You’re Sam. You grow vegetables on six roofs in Kowloon. The café downstairs buys your tomatoes. They pay in cash and egg sandwiches.')+
- para('Sunday’s Pinwheel Walk will raise money for children’s swimming lessons. Families will carry little paper wheels that spin in the wind. You promised to help plan the route.')+
+ para('On Sunday you’re helping run the Pinwheel Walk. Each family buys a little paper wheel to pay for children’s swimming lessons. Yan, the girl from the noodle shop, has been waiting all summer for a place.')+
  para('You’re on your way to breakfast when your friend Kit calls from the next roof. She’s up there taking photos.')+talk(0,'Sam, did you put a pond up here? You’d better come and see this.')+
  next('opening','Cross to Kit’s roof'),'intro-scene');
 function film(i){
@@ -214,18 +226,29 @@ function echo(i){
 }
 function result(){
  const [k,id,,, , ,text]=jobs[s.n];
- layout(art(shotsFor.result[s.n],true),head(s.wins[s.n]==='crew'?'Solved by the crew':'Mission complete',activities[id],true)+para(text)+echo(s.n)+next('afterResult',s.n===31?'Compare notes':s.n%2?'Make a choice':'Continue'),'result');
+ layout(art(shotsFor.result[s.n],true),head(s.wins[s.n]==='crew'?'Solved by the crew':'Mission complete',activities[id],true)+window.trialEvidence(s.n+1)+para(text)+echo(s.n)+next('afterResult',window.observations(s.n+1)?'Try the field test':s.n===31?'Compare notes':s.n%2?'Make a choice':'Continue'),'result');
+}
+function afterResult(){
+ if(s.n===1)go('film');else if(s.n%2===1&&s.n<31)go('fork');else move();
+}
+function fieldTest(){
+ const n=s.n+1;
+ layout(art(shotsFor.result[s.n]),'<section id="observation"></section>','playing');
+ cleanup=window.mountObservation(el('observation'),n,first=>{
+  if(page!=='test'||s.n+1!==n)return;
+  s.tests[n]=first;afterResult()
+ });
 }
 function fork(){
  let idx=Math.floor(s.n/2),[q,a,,b]=forks[idx];
- layout(art(shotsFor.decision[idx]),head('Your call · '+(idx+1)+' of 15',idx===0?'Sunday’s walk':idx===14?'Your last choice':'What will you do?')+
- (idx===0?para('Sol calls. She’s in charge of Sunday’s walk. “Sam, you know these streets. Will you plan the last part of the walk? We need people to guide the families. We also need cloth to cover shiny glass.”')+small('You’ll make 15 choices before Sunday. Each one gives you one more cover or one more guide. Only these choices count towards your totals.'): '')+
- para(q)+badges()+small(targets)+
- '<div class="act">'+choose('decision:0',a,'Cover one more Sunday stop')+choose('decision:1',b,'One more Sunday guide')+'</div>');
+ layout(art(shotsFor.decision[idx]),head('Your call · '+(idx+1)+' of 15',idx===0?'Sunday’s walk':idx===14?'One last stop':'What will you do?')+
+ (idx===0?para('Sol calls. She’s in charge of Sunday’s walk. “Sam, you know these streets. Will you plan the last part of the walk? We need people to guide the families. We also need cloth to cover shiny glass.”')+small('Pick a cover or a guide for each stop. They stay where you put them. Check the street list in your notebook.'): '')+
+ para(q)+'<div class="ss-ledger"><strong>'+Sunday.districts.find(d=>d.places.includes(idx)).name+' · '+Sunday.stops[idx]+'</strong>'+Sunday.districts.find(d=>d.places.includes(idx)).example+'</div>'+
+ '<div class="act">'+choose('decision:0',a,'Cover · '+Sunday.stops[idx])+choose('decision:1',b,'Guide · '+Sunday.stops[idx])+'</div>');
 }
 function response(){
  let i=s.n>>1,a=s.forks[i],choice=forks[i];
- layout(art(shotsFor.outcome[i][a]),head(a?'You found a guide':'You covered a stop',choice[1+a*2])+badges(a)+para(choice[2+a*2])+next('move',s.n%4===3?'Compare notes':'Continue'));
+ layout(art(shotsFor.outcome[i][a],false,i===5&&a===1?['Kowloon','九龍']:i===9&&a===1?['The workshop','工作室']:null),head(Sunday.stops[i]+(a?' · Guide':' · Cover'),choice[1+a*2])+para(choice[2+a*2])+badges(a)+next('move',s.n%4===3?'Compare notes':'Continue'));
 }
 function review(){
  const [q,a]=reviews[chapter()];
@@ -237,33 +260,43 @@ function reviewDone(){
  layout(art(shotsFor.recap[c]),head('Chapter '+(c+1)+' complete',chapters[c][0])+para(reviews[c][3])+'<aside class="scrap"><b>In real life</b>'+notes[c]+'</aside>'+badges()+next('continue',c===7?'Choose the route':(c===3||c===5?'Watch the film':'Next chapter'),c===3?btn('model','Try the awning experiment','alt'):''));
 }
 function plan(){
- layout(art('l1'),head('Pinwheel Sunday','Where should the walk end?')+badges()+small('Pick a route to see how Sunday goes. You can come back and try the others.')+
- '<div class="card-list">'+plans.map(([title,desc,x,y],i)=>choose('plan:'+i,title,desc+' '+[x?x+' extra covers':'',y?y+' guides':''].filter(Boolean).join(' + ')+'. '+(endIndex(i)%2?'Ready.':'Short of help.'))).join('')+'</div>','plan');
+ layout(art('l1'),head('Sunday · 11:40 am','One last look')+
+ para('Rani sets both cameras to film fresh eggs on the dry roofs. Ten minutes now and ten more after lunch. Sol hands you her radio. “I’ll call twice. Keep an eye on both streets.”')+
+ Sunday.roster(s)+small('Pick a finish. A well prepared team on that street can handle one setback. Your calls can make any route work.')+
+ '<div class="card-list">'+plans.map(([title,desc],i)=>choose('plan:'+i,title,desc+' '+Sunday.position(s,i))).join('')+'</div>','plan');
+}
+function radio(){
+ const k=s.moves.length,call=Sunday.phase(s,k);
+ layout(art(call.art,false,s.plan===2&&k===0?['Ferry walk','渡輪步道']:s.plan===1&&k===0?['Friday’s screenshot','星期五截圖']:['Kowloon City','九龍城']),
+ head('Sunday · '+(k?(s.plan===2?(s.moves[0]===1?'12:30 pm':'1:00 pm'):'1:15 pm'):'12:10 pm')+' · Call '+(k+1)+' of 2',call.title)+para(call.line)+
+ Sunday.fieldBook(s,call.note)+'<div class="card-list">'+call.options.map(([title,detail],j)=>choose('respond:'+j,title,detail)).join('')+'</div>'+
+ (k===0?btn('chooseAgain','Reconsider the route','alt'):''),'livewalk');
+}
+function reaction(){
+ const k=s.moves.length-1,call=Sunday.phase(s,k);
+ layout(art(call.art,false,s.plan===2&&k===0?['Ferry walk','渡輪步道']:s.plan===1&&k===0?['Friday’s screenshot','星期五截圖']:['Kowloon City','九龍城']),
+ head(plans[s.plan][0],call.options[s.moves[k]][0])+walkMap(s)+para(call.good?call.yes:call.no)+
+ (k?'<aside class="ss-ledger">'+Sunday.support(s)+'</aside>':'')+
+ next('dispatch',k?'See how Sunday ends':'Take the second call'),'livewalk');
 }
 const summary=()=>done()+' missions · '+s.wins.filter(v=>v==='you').length+' solved by you · '+count(s.seen.length,'street detail')+' discovered';
-function account(i){
- const [covers,guides]=totals();
- const short=(n,unit)=>count(n,unit)+' short';
- if(i===0)return 'The market needed 9 extra covers. You were '+short(9-covers,'cover')+'.';
- if(i===2)return 'You had '+count(guides,'guide')+' for 9 turns. '+(guides?'That left '+count(9-guides,'turn')+' without a guide.':'Sol tried to lead everyone herself.');
- if(i===4)return covers<6?'You had '+count(covers,'extra cover')+' for 6 stops. Without shade at every stop, the market group waited outside Benny’s.':'You had '+count(guides,'guide')+' for 6 turns. The market group missed a turn and walked straight into the other line.';
- return ['','You covered all nine extra stops.','','All nine turns had a guide.','','Each loop had three guides and three covered stops.'][i];
-}
 function final(){
- let i=endIndex(s.plan),[title,k,text,after]=endings[i];
- layout(art(k,false,photoPlace[k]||['Kowloon','九龍']),head('Ending '+(i+1)+' of 6',title)+small(account(i))+para(text)+para(after)+'<p class="small" id="final-count">'+summary()+'</p>'+
- next('endings','See your endings',btn('chooseAgain','Try another final route','alt')+btn('home','Title screen','alt')),'explain');
+ let i=endIndex(),[title,k,text,after]=endings[i];
+ layout(art(k,false,photoPlace[k]||['Kowloon','九龍']),head('Ending '+(i+1)+' of 6',title)+para(text)+eggSurvey(s)+
+ small('The following Friday, Sol hands Fai his refund. He counts it twice, then buys everyone a pineapple bun.')+para(after)+
+ '<p class="small" id="final-count">'+summary()+'</p>'+
+ next('chooseAgain','Try another final route',btn('endings','See your endings','alt')+btn('home','Title screen','alt')),'explain');
 }
 function past(){
  mergeEndings();
- modal('Endings',small('Each route has two endings. Which one you get depends on how many covers and guides you found.')+
+ modal('Endings',small('Each route has two endings. Who you helped on that street matters, and so do your two calls during the walk.')+
  '<div class="gallery">'+endings.map(([name,k],i)=>pref.ends.includes(i)?btn('memory:'+i,'<span class="photo">'+picture(k)+'</span>'+name,'print'):'<button class="locked" disabled>Ending '+(i+1)+'<br>'+plans[i>>1][0]+'</button>').join('')+'</div>'+(page==='end'?btn('chooseAgain','Try a different route')+btn('restart','Start a new story','alt'):btn('tab:album','Back to album','little')));
 }
 const filmNow=()=>s.n===0?0:s.n===1?1:s.n===15?2:3;
 function paint(){
  shut();cleanup();cleanup=()=>{};current?.destroy();current=null;replaying=false;page=s.stage;
- audio?.scene(page,s.n,page==='end'?endIndex(s.plan):-1);
- const views={intro,film:()=>film(filmNow()),team:chapterPage,mission,play:board,result,fork,response,review,reviewDone,plan,end:final};
+ audio?.scene(page,s.n,page==='end'?endIndex():-1);
+ const views={intro,film:()=>film(filmNow()),team:chapterPage,mission,play:board,result,test:fieldTest,fork,response,review,reviewDone,plan,radio,reaction,end:final};
  views[page]();resetFocus();
 }
 function resetFocus(){window.scrollTo(0,0);host.focus({preventScroll:true})}
@@ -280,12 +313,12 @@ function book(which){
  let title=page==='home'?'The Glass Sea':'Notebook';
  let html='<div class="tabs">'+tabs().map(([k,t])=>btn('tab:'+k,t,which===k?'on':'off')).join('')+'</div>';
  if(which==='guide'){
-   html+=para('Hong Kong, 2034. Your neighbour has found something odd on the roof. Put down the tomatoes, pick up a camera and follow a dragonfly across town.')+small('8 chapters · 32 missions · 6 endings')+small('Tap or click to play. Take your time. Pick two helpers for each chapter. Stuck on a puzzle? Tap Hint or Let crew solve.')+
+   html+=para('Hong Kong, 2034. Your neighbour has found something odd on the roof. Put down the tomatoes, pick up a camera and follow a dragonfly across town.')+small('8 chapters · 32 missions · 4 field tests · 6 endings')+small('Tap or click to play. Take your time. Pick two helpers for each chapter. Stuck on a puzzle? Tap Hint or Let crew solve.')+
    small(saveNotice()||'The game saves each scene on this device. An unfinished puzzle restarts when you reload.')+
    '<h3>About the story</h3>'+small('We made up the people and the Pinwheel Walk. The dragonflies are based on real studies. Open your notebook to find out more.')+sources();
  }
  if(which==='notes'){
-  html+=headlines()+badges()+small('Sunday’s walk pays for children’s swimming lessons. You choose how the walk ends. '+targets)+small(s.forks.length+' of 15 choices made. You make your last choice after mission 30.')+
+  html+=headlines()+badges()+small('Sunday’s walk pays for children’s swimming lessons. You choose how the walk ends. '+targets)+small(s.forks.length+' of 15 stops organised. The last stop comes after mission 30.')+Sunday.roster(s)+Sunday.fieldBook(s)+revisitTests()+
   (page==='play'?btn('briefing','Read this task again','little'):'')+
   '<div class="card-list">'+Array.from({length:chapter()+1},(_,i)=>btn('chapter:'+i,'<b>'+num(i+1)+'</b><span>'+chapters[i][0]+'</span>'+arrow,'tile')).reverse().join('')+'</div>'+
   (s.n>=15&&done()>15?btn('model','Try the awning experiment','little'):'')+sources();
@@ -309,7 +342,17 @@ function book(which){
  modal(title,html);
  if(which==='prefs'&&audio){showTrack();soundTimer=setInterval(showTrack,500)}
 }
-function sources(){return '<div class="links"><b>Read more</b><a target="_blank" rel="noopener" href="https://pubmed.ncbi.nlm.nih.gov/19699746/">How insects see reflected light ↗</a><a target="_blank" rel="noopener" href="https://pubmed.ncbi.nlm.nih.gov/20455911/">How white lines help insects ↗</a><a target="_blank" rel="noopener" href="https://www.afcd.gov.hk/english/conservation/hkbiodiversity/speciesgroup/speciesgroup_dragonflies.html">Dragonflies of Hong Kong ↗</a></div>'}
+function sources(){return '<div class="links"><b>Read more</b><a target="_blank" rel="noopener" href="https://pubmed.ncbi.nlm.nih.gov/19699746/">How insects see reflected light ↗</a><a target="_blank" rel="noopener" href="https://pubmed.ncbi.nlm.nih.gov/20455911/">How white lines help insects ↗</a><a target="_blank" rel="noopener" href="https://doi.org/10.1016/j.jenvman.2025.128097">Dragonflies on sports grounds in Haikou ↗</a><a target="_blank" rel="noopener" href="https://www.afcd.gov.hk/english/conservation/hkbiodiversity/speciesgroup/speciesgroup_dragonflies.html">Dragonflies of Hong Kong ↗</a></div>'}
+function revisitTests(){
+ const tests=[[7,'Swap the tape'],[14,'Compare the cloth'],[24,'Hide the pin'],[28,'Open both cameras']].filter(([n])=>s.tests[n]!==undefined||s.n>=n);
+ if(!tests.length)return '';
+ return '<details class="ss-book"><summary>Replay a field test</summary><div class="ss-replays">'+tests.map(([n,label])=>btn('practiceTest:'+n,label,'little')).join('')+'</div></details>';
+}
+function practiceTest(n){
+ if(!window.observations(n))return;
+ modal('Field test','<section id="practice-ob"></section>'+btn('tab:notes','Back to notebook','alt'));
+ window.mountObservation(el('practice-ob'),n,()=>book('notes'));
+}
 function headlines(){let c=chapter();return '<h3>'+chapters[c][0]+'</h3>'+small(chapters[c][4])+small(count(done(),'mission')+' finished · '+s.wins.filter(w=>w==='you').length+' solved by you')}
 function chapterNotes(i){
  let n=Math.min(done(),4*i+4);
@@ -341,6 +384,8 @@ function action(e){
    if(['book','tab','chapter','briefing','album','detail','endings','memory'].includes(a))audio.cue('paper',.62);
    if(a==='zoom')audio.cue('shutter',.78);
    if(a==='pick'||a==='hint'||a==='retry')audio.cue('tap',.65);
+   if(a==='respond'||a==='plan')audio.cue('fold',.74);
+   if(a==='dispatch'&&s.moves.length===1)audio.cue('paper',.76);
    if(a==='decision')audio.cue(i===0?'cloth':'fold',.75);
    if(a==='answer')audio.cue(i===reviews[chapter()][2]?'fold':'tap',.64);
    if(a==='model'&&v)audio.cue(+v.split(',')[0]>=6?'cloth':'step',.42);
@@ -361,7 +406,7 @@ function action(e){
    if(!pref.music&&!pref.effects){pref.music=60;pref.effects=75}
    applyLevels();book('prefs');sheet.querySelector('[data-a="mute"]').focus({preventScroll:true});break}
  case 'home':shut();cleanup();cleanup=()=>{};current?.destroy();current=null;home();resetFocus();break;
- case 'resume':paint();break;
+ case 'resume':{const updated=s.updated;delete s.updated;save();paint();if(updated)modal('Welcome back',para('We kept your choices and your album. Your covers and guides now have jobs at specific stops. Open the notebook to see where they are or try the four new field tests.')+btn('close','Continue'));break}
  case 'new':damaged=false;s=fresh();go('intro');break;
  case 'restart':askRestart();break;
  case 'opening':go('film');break;
@@ -378,20 +423,26 @@ function action(e){
  case 'hint':current?.hint();break;
  case 'help':modal('Want help?',para('Your team can finish this puzzle. You’ll still get to make all the choices.')+btn('solve','Let the crew finish')+btn('close','Keep trying','alt'));break;
  case 'solve':shut();if(current){replaying=true;current.solve()}break;
- case 'afterResult':if(s.n===1)go('film');else if(s.n%2===1&&s.n<31)go('fork');else move();break;
+ case 'afterResult':if(window.observations(s.n+1))go('test');else afterResult();break;
  case 'decision':s.forks[s.n>>1]=i;go('response');break;
  case 'move':move();break;
  case 'answer':if(i===reviews[chapter()][2]){s.answers[chapter()]=true;go('reviewDone')}else{
    target.disabled=true;el('reason').className='scrap';el('reason').textContent=reviews[chapter()][3]+' Try again.';el('reason').scrollIntoView?.({block:'nearest'})}
  break;
  case 'continue':if(s.n===15||s.n===23)go('film');else storyNext();break;
- case 'plan':s.plan=i;if(!pref.ends.includes(endIndex(i))){pref.ends.push(endIndex(i));savePrefs()}go('end');break;
+ case 'plan':s.plan=i;s.moves=[];go('radio');break;
+ case 'respond':if(page==='radio'&&s.moves.length<2){s.moves.push(i);go('reaction')}break;
+ case 'dispatch':
+   if(s.moves.length===1)go('radio');
+   else if(s.moves.length===2){const n=endIndex();if(!pref.ends.includes(n)){pref.ends.push(n);savePrefs()}go('end')}
+   break;
  case 'endings':past();break;
  case 'memory':modal(endings[i][0],'<div class="photo">'+picture(endings[i][1])+'</div>'+para(endings[i][2])+para(endings[i][3])+btn('endings','All endings','little'));break;
- case 'chooseAgain':go('plan');break;
+ case 'chooseAgain':s.plan=-1;s.moves=[];go('plan');break;
  case 'book':book(page==='home'?'guide':'notes');break;
  case 'tab':book(v);break;
  case 'chapter':chapterNotes(i);break;
+ case 'practiceTest':practiceTest(i);break;
  case 'zoom':modal(v==='p0'&&s?.n===14?'Three new sightings':files[v[0]][v[1]],'<div class="photo">'+picture(v)+'</div>'+btn('close','Back','little'));break;
  case 'detail':inspect(s.n);break;
  case 'album':inspect(i,true);break;

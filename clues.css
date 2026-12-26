@@ -1,0 +1,19 @@
+/* Kit's field camera. A narrow contact sheet that follows the mission art. */
+.gc-sheet{margin:0;width:100%;min-width:0;max-width:470px;color:var(--ink);font-variant-numeric:tabular-nums}
+.gc-sheet figcaption{display:flex;align-items:center;gap:9px;font-size:14px;line-height:1.3;font-weight:700;color:var(--teal);margin:0 0 7px}
+.gc-sheet figcaption:after{content:"";height:1px;flex:1;background:var(--line)}
+.gc-sheet>div{display:grid;gap:4px;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+.gc-frame{display:flex;flex-direction:column;background:var(--ink)}
+.gc-frame svg{display:block;width:100%;height:auto;overflow:hidden}
+.gc-frame b{display:block;text-align:center;line-height:1.23;font-size:clamp(14px,3.6vw,16px);padding:6px 0;color:#fff}
+.gc-frame b span{display:block;color:#abede9;margin-top:1px;font-weight:500}
+.big .gc-frame b,.big .gc-sheet figcaption{font-size:17px}
+@media(max-width:370px){.big .gc-frame b{font-size:15px}}
+@media(prefers-reduced-motion:no-preference){
+  body:not(.reduce) .gc-trace{animation:gc-loop 1.8s linear 2}
+  body:not(.reduce) .gc-frame{animation:gc-in .3s ease-out backwards}
+  .gc-frame:nth-child(2){animation-delay:.1s!important}
+  .gc-frame:nth-child(3){animation-delay:.2s!important}
+}
+@keyframes gc-loop{to{stroke-dashoffset:-28}}
+@keyframes gc-in{from{opacity:.15;transform:translateY(3px)}}
